@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">云上窦州</title>
+  <desc id="desc">深色底上的金色圆盘与窦州印章</desc>
+  <defs>
+    <radialGradient id="bg" cx="72%" cy="14%" r="90%">
+      <stop offset="0" stop-color="#33413d"/>
+      <stop offset="0.6" stop-color="#11181a"/>
+      <stop offset="1" stop-color="#07090b"/>
+    </radialGradient>
+    <linearGradient id="seal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#c64a35"/>
+      <stop offset="1" stop-color="#762119"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="256" cy="246" r="174" fill="none" stroke="#d1ae70" stroke-opacity=".7" stroke-width="5"/>
+  <circle cx="256" cy="246" r="144" fill="none" stroke="#d1ae70" stroke-opacity=".2" stroke-width="16"/>
+  <path d="M256 94v304M104 246h304" stroke="#d1ae70" stroke-opacity=".18" stroke-width="2"/>
+  <rect x="174" y="164" width="164" height="164" rx="12" fill="url(#seal)" stroke="#eee7d9" stroke-opacity=".55" stroke-width="5"/>
+  <text x="256" y="238" fill="#eee7d9" font-family="serif" font-size="62" text-anchor="middle">云上</text>
+  <text x="256" y="302" fill="#eee7d9" font-family="serif" font-size="62" text-anchor="middle">窦州</text>
+  <path d="M132 410h248" stroke="#d1ae70" stroke-opacity=".5" stroke-width="4"/>
+</svg>

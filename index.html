@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="云上窦州 · 信宜特色 3D 数字展馆总目录" />
+  <meta name="theme-color" content="#090b0e" />
+  <script>
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      const manifestLink = document.createElement('link');
+      manifestLink.rel = 'manifest';
+      manifestLink.href = 'manifest.webmanifest';
+      document.head.appendChild(manifestLink);
+    }
+  </script>
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <title>云上窦州 · 信宜特色 3D 数字展馆</title>
+  <style>
+    :root {
+      --ink: #090b0e;
+      --ink-2: #101419;
+      --ink-3: #171b21;
+      --paper: #eee7d9;
+      --muted: #a89f90;
+      --muted-2: #77736c;
+      --gold: #d1ae70;
+      --gold-soft: rgba(209, 174, 112, .28);
+      --vermilion: #a53a2d;
+      --jade: #617e74;
+      --line: rgba(233, 220, 193, .14);
+      --shadow: 0 24px 70px rgba(0, 0, 0, .35);
+      --display: "Baskerville", "STKaiti", "KaiTi", Georgia, serif;
+      --body: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: var(--paper);
+      background:
+        radial-gradient(circle at 72% 7%, rgba(107, 83, 49, .18), transparent 28rem),
+        radial-gradient(circle at 5% 63%, rgba(38, 75, 76, .12), transparent 32rem),
+        linear-gradient(140deg, #07090b 0%, #101317 48%, #080a0c 100%);
+      font-family: var(--body);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button, input { font: inherit; }
+    button:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 4px;
+    }
+
+    .site-shell { width: min(1420px, calc(100% - 48px)); margin: 0 auto; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 24px 0 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand-mark {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      letter-spacing: .16em;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .seal {
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border: 1px solid rgba(238, 231, 217, .35);
+      border-radius: 5px;
+      color: var(--paper);
+      background: linear-gradient(150deg, #af3d2e, #762119);
+      box-shadow: inset 0 0 14px rgba(35, 7, 4, .32), 0 8px 22px rgba(0, 0, 0, .28);
+      font-family: var(--display);
+      font-size: 14px;
+      line-height: 1.05;
+      letter-spacing: 0;
+    }
+    .topbar-meta { display: flex; align-items: center; gap: 18px; color: var(--muted-2); font-size: 11px; letter-spacing: .13em; }
+    .topbar-meta span:first-child { color: var(--gold); }
+
+    .hero {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1.07fr) minmax(360px, .93fr);
+      gap: clamp(36px, 7vw, 120px);
+      align-items: center;
+      min-height: 570px;
+      padding: 78px 0 70px;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 10% 42% 5% -12%;
+      border: 1px solid rgba(209, 174, 112, .1);
+      transform: rotate(-8deg);
+      pointer-events: none;
+    }
+    .hero-copy { position: relative; z-index: 1; max-width: 700px; }
+    .eyebrow {
+      margin: 0 0 18px;
+      color: var(--gold);
+      font-size: 11px;
+      letter-spacing: .34em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 0;
+      font-family: var(--display);
+      font-size: clamp(48px, 7vw, 96px);
+      font-weight: 400;
+      line-height: .98;
+      letter-spacing: .08em;
+      text-wrap: balance;
+    }
+    .hero-subtitle {
+      max-width: 520px;
+      margin: 28px 0 0;
+      color: #c7bdad;
+      font-family: var(--display);
+      font-size: clamp(18px, 2vw, 25px);
+      line-height: 1.45;
+      letter-spacing: .12em;
+    }
+    .hero-note { max-width: 490px; margin: 22px 0 0; color: var(--muted); font-size: 14px; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
+    .action {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 42px;
+      padding: 0 17px;
+      border: 1px solid var(--gold-soft);
+      border-radius: 4px;
+      color: var(--paper);
+      background: rgba(255,255,255,.025);
+      font-size: 12px;
+      letter-spacing: .15em;
+      transition: border-color .22s ease, background .22s ease, transform .22s ease;
+    }
+    .action:hover { border-color: rgba(209,174,112,.72); background: rgba(209,174,112,.11); transform: translateY(-2px); }
+    .action.primary { border-color: rgba(209,174,112,.72); background: linear-gradient(135deg, rgba(165,58,45,.65), rgba(104,69,33,.28)); }
+
+    .hero-art { position: relative; min-height: 390px; }
+    .hero-art::before {
+      content: "";
+      position: absolute;
+      width: 92%;
+      height: 76%;
+      left: 5%;
+      top: 12%;
+      border-radius: 50%;
+      background: radial-gradient(ellipse, rgba(202, 169, 106, .18), transparent 66%);
+      filter: blur(8px);
+    }
+    .art-disc {
+      position: absolute;
+      width: min(420px, 92%);
+      aspect-ratio: 1;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%) rotate(-14deg);
+      border: 1px solid rgba(209,174,112,.4);
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(209,174,112,.14) 0 2%, transparent 2.4%),
+        repeating-conic-gradient(from 4deg, rgba(209,174,112,.18) 0 2deg, transparent 2deg 13deg),
+        radial-gradient(circle, rgba(38,54,52,.78) 0, rgba(12,17,19,.9) 65%, rgba(7,9,10,.95) 100%);
+      box-shadow: inset 0 0 0 18px rgba(8, 11, 12, .45), inset 0 0 0 19px rgba(209,174,112,.15), 0 30px 60px rgba(0,0,0,.4);
+    }
+    .art-disc::after {
+      content: "窦州";
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      color: rgba(239,231,217,.72);
+      font-family: var(--display);
+      font-size: clamp(58px, 8vw, 88px);
+      letter-spacing: .22em;
+      text-indent: .22em;
+      text-shadow: 0 0 30px rgba(209,174,112,.32);
+    }
+    .art-plinth {
+      position: absolute;
+      left: 12%;
+      right: 8%;
+      bottom: 16%;
+      height: 18px;
+      border: 1px solid rgba(209,174,112,.33);
+      background: linear-gradient(90deg, transparent, rgba(209,174,112,.23), transparent);
+      transform: perspective(300px) rotateX(57deg) rotateZ(-5deg);
+      box-shadow: 0 18px 28px rgba(0,0,0,.42);
+    }
+    .art-caption { position: absolute; right: 2%; bottom: 2%; color: var(--muted-2); font-size: 10px; letter-spacing: .2em; }
+
+    .catalog-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 24px 0 22px;
+      border-top: 1px solid var(--line);
+    }
+    .section-kicker { margin: 0 0 5px; color: var(--gold); font-size: 11px; letter-spacing: .3em; }
+    .catalog-head h2 { margin: 0; font-family: var(--display); font-size: clamp(28px, 4vw, 44px); font-weight: 400; letter-spacing: .12em; }
+    .catalog-tools { display: flex; flex-wrap: wrap; justify-content: end; gap: 9px; }
+    .filter {
+      min-height: 34px;
+      padding: 0 13px;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      color: var(--muted);
+      background: transparent;
+      cursor: pointer;
+      font-size: 11px;
+      letter-spacing: .1em;
+      transition: .2s ease;
+    }
+    .filter:hover, .filter.active { color: var(--paper); border-color: rgba(209,174,112,.63); background: rgba(209,174,112,.1); }
+    .search {
+      width: 170px;
+      min-height: 34px;
+      padding: 0 11px;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      color: var(--paper);
+      background: rgba(255,255,255,.03);
+      font-size: 12px;
+    }
+    .search::placeholder { color: var(--muted-2); }
+
+    .group { padding: 42px 0 58px; border-top: 1px solid var(--line); }
+    .group-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+    .group-heading h3 { margin: 0; font-family: var(--display); font-size: 26px; font-weight: 400; letter-spacing: .12em; }
+    .group-heading p { margin: 0; color: var(--muted-2); font-size: 12px; letter-spacing: .08em; }
+    .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .card {
+      position: relative;
+      display: flex;
+      min-height: 300px;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: linear-gradient(160deg, rgba(255,255,255,.055), rgba(255,255,255,.018));
+      box-shadow: 0 14px 32px rgba(0,0,0,.15);
+      transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+    }
+    .card:hover { transform: translateY(-5px); border-color: rgba(209,174,112,.52); box-shadow: var(--shadow); }
+    .card.is-hidden { display: none; }
+    .card-visual {
+      position: relative;
+      min-height: 142px;
+      overflow: hidden;
+      border-bottom: 1px solid var(--line);
+      background: #11171a;
+    }
+    .card-visual::before, .card-visual::after { content: ""; position: absolute; pointer-events: none; }
+    .card-visual::before {
+      inset: 12px;
+      border: 1px solid rgba(238,231,217,.14);
+      transform: rotate(-4deg);
+    }
+    .card-visual::after {
+      width: 170px;
+      height: 170px;
+      right: -34px;
+      top: -62px;
+      border: 1px solid rgba(209,174,112,.24);
+      border-radius: 50%;
+      box-shadow: 0 0 0 13px rgba(209,174,112,.045), 0 0 0 27px rgba(209,174,112,.025);
+    }
+    .scene-craft { background: radial-gradient(circle at 64% 34%, rgba(155,70,41,.58), transparent 33%), linear-gradient(135deg, #271819, #0c1112 72%); }
+    .scene-landscape { background: radial-gradient(circle at 67% 26%, rgba(197,164,93,.44), transparent 21%), linear-gradient(160deg, #172927, #0b1013 74%); }
+    .scene-food { background: radial-gradient(circle at 65% 40%, rgba(164,95,43,.5), transparent 27%), linear-gradient(150deg, #291d1a, #0d1112 72%); }
+    .scene-plan { background: radial-gradient(circle at 64% 34%, rgba(116,128,110,.32), transparent 27%), linear-gradient(150deg, #181c1d, #0c0f11 72%); }
+    .scene-symbol { position: absolute; left: 24px; bottom: 20px; color: rgba(239,231,217,.86); font-family: var(--display); font-size: 40px; letter-spacing: .16em; }
+    .scene-caption { position: absolute; left: 26px; top: 22px; color: rgba(209,174,112,.82); font-size: 10px; letter-spacing: .25em; }
+    .card-body { display: flex; flex: 1; flex-direction: column; padding: 15px 16px 16px; }
+    .card-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted-2); font-size: 10px; letter-spacing: .15em; }
+    .status { color: var(--gold); }
+    .status.planned { color: #9a9c8b; }
+    .card h4 { margin: 11px 0 7px; color: var(--paper); font-family: var(--display); font-size: 22px; font-weight: 400; letter-spacing: .08em; line-height: 1.2; }
+    .card p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.75; }
+    .card-link { display: inline-flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 16px; color: var(--gold); font-size: 11px; letter-spacing: .14em; }
+    .card-link::after { content: "↗"; font-size: 14px; transition: transform .2s ease; }
+    .card:hover .card-link::after { transform: translate(3px, -3px); }
+    .card-link.disabled { color: var(--muted-2); }
+    .card-link.disabled::after { content: "·"; }
+
+    .empty { display: none; padding: 48px 0 80px; color: var(--muted); text-align: center; border-top: 1px solid var(--line); }
+    .empty.visible { display: block; }
+    footer { display: flex; justify-content: space-between; gap: 18px; padding: 24px 0 34px; color: var(--muted-2); border-top: 1px solid var(--line); font-size: 11px; letter-spacing: .08em; }
+
+    @media (max-width: 1080px) {
+      .hero { grid-template-columns: 1fr .78fr; gap: 30px; }
+      .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 760px) {
+      .site-shell { width: min(100% - 30px, 620px); }
+      .topbar-meta { display: none; }
+      .hero { display: block; min-height: 0; padding: 64px 0 34px; }
+      .hero-art { min-height: 290px; margin-top: 18px; }
+      .art-disc { width: min(300px, 78vw); }
+      .catalog-head { align-items: start; }
+      .catalog-tools { justify-content: start; width: 100%; }
+      .search { flex: 1; min-width: 150px; }
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .card { min-height: 286px; }
+      .group-heading { display: block; }
+      .group-heading p { margin-top: 5px; }
+      footer { display: block; }
+      footer span + span { display: block; margin-top: 7px; }
+    }
+    @media (max-width: 480px) {
+      .grid { grid-template-columns: 1fr; }
+      .hero-subtitle { font-size: 17px; }
+      h1 { font-size: 52px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="site-shell">
+    <header class="topbar">
+      <a class="brand-mark" href="index.html" aria-label="返回云上窦州总目录">
+        <span class="seal" aria-hidden="true">云<br />窦</span>
+        <span>云上窦州 · 信宜特色数字展馆</span>
+      </a>
+      <div class="topbar-meta" aria-label="展馆状态">
+        <span>总目录</span>
+        <span>21 件展品</span>
+        <span>Three.js 展陈</span>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="page-title">
+        <div class="hero-copy">
+          <p class="eyebrow">YUNSHANG DOUZHOU / DIGITAL COLLECTION</p>
+          <h1 id="page-title">云上<br />窦州</h1>
+          <p class="hero-subtitle">把信宜的工艺、山水与风物，收进一座可以旋转观看的数字展馆。</p>
+          <p class="hero-note">从暗调博物馆微距，到岭南古街与云海沙盘，每件展品都以独立的 3D 场景呈现。选择一件藏品，进入它自己的光影和声音想象。</p>
+          <div class="hero-actions">
+            <a class="action primary" href="#catalog">浏览全部展品</a>
+            <a class="action" href="05_douzhou_gucheng/douzhou_gucheng_V1.html">进入窦州古城</a>
+            <button class="action" id="install-app" type="button" data-install-app hidden>安装到桌面</button>
+          </div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="art-disc"></div>
+          <div class="art-plinth"></div>
+          <div class="art-caption">SIN YI · GUANGDONG</div>
+        </div>
+      </section>
+
+      <section id="catalog" aria-labelledby="catalog-title">
+        <div class="catalog-head">
+          <div>
+            <p class="section-kicker">COLLECTION INDEX</p>
+            <h2 id="catalog-title">展品总目录</h2>
+          </div>
+          <div class="catalog-tools" role="toolbar" aria-label="展品筛选">
+            <button class="filter active" type="button" data-filter="all">全部</button>
+            <button class="filter" type="button" data-filter="craft">非遗工艺</button>
+            <button class="filter" type="button" data-filter="landscape">古建山水</button>
+            <button class="filter" type="button" data-filter="food">地道风物</button>
+            <input class="search" id="search" type="search" placeholder="搜索展品" aria-label="搜索展品" />
+          </div>
+        </div>
+        <div id="catalog-groups"></div>
+        <div class="empty" id="empty">没有找到匹配的展品。</div>
+      </section>
+    </main>
+
+    <footer>
+      <span>云上窦州 · 信宜特色 3D 数字展馆</span>
+      <span>独立单文件展陈 · 可从各展品页面返回本目录</span>
+    </footer>
+  </div>
+
+  <script>
+    const collections = [
+      {
+        key: 'craft',
+        title: '非遗工艺',
+        desc: '暗调博物馆微距风格',
+        items: [
+          ['01', '榄雕《仙舟悟道》', '乌榄核镂空微雕与红木托架', 'olive carving', '01_landiao/olive_carving_v1.html', 'ready', 'craft'],
+          ['02', '南玉七层镂空宝塔', '碧玉透光材质与背光展陈', 'jade carving', '02_yudiao/yudiao_V1.html', 'ready', 'craft'],
+          ['03', '禅意镂空竹编灯笼', '竹篾纹理、烛火与斑驳光影', 'bamboo craft', '03_zhubian/zhubian_V1.html', 'ready', 'craft'],
+          ['04', '镇隆飘色', '凌空戏曲人物与节庆木雕色柜', 'folk art', '04_piaose/piaose_V1.html', 'ready', 'craft'],
+          ['16', '六双花灯', '传统竹骨花灯与红金流苏', 'lantern craft', '16_liushuang_huadeng/V1.txt', 'planned', 'craft']
+        ]
+      },
+      {
+        key: 'landscape',
+        title: '古建山水',
+        desc: '岭南微缩沙盘风格',
+        items: [
+          ['05', '窦州古城', '镇隆文明门、古街与雨夜灯笼', 'historic town', '05_douzhou_gucheng/douzhou_gucheng_V1.html', 'ready', 'landscape'],
+          ['06', '大雾岭云海', '高山地形、观云亭与流动云雾', 'mountain cloud', '06_dawuling/dawuling_V1.html', 'ready', 'landscape'],
+          ['07', '信宜天马山', '高山草原、花岗岩峭壁与瀑布', 'alpine landscape', '07_tianmashan/tianmashan_V1.html', 'ready', 'landscape'],
+          ['08', '钱排李花谷', '春日花海、溪流与客家民居', 'spring valley', '08_lihuagu/lihuagu_V1.html', 'ready', 'landscape'],
+          ['13', '氹仔鱼', '青石山泉活水塘与游鱼', 'mountain pond', '13_dangzaiyu/dangzaiyu_V1.html', 'ready', 'landscape'],
+          ['17', '马安竹海', '竹林栈道、晨雾与丁达尔光束', 'bamboo forest', '17_maan_zhuhai/V1.txt', 'planned', 'landscape'],
+          ['18', '石根山', '奇峰巨石、悬崖栈道与古寺', 'stone peak', '18_shigenshan/V1.txt', 'planned', 'landscape'],
+          ['19', '西江温泉', '岭南私汤、泉眼与夜色水雾', 'hot spring', '19_xijiang_wenquan/V1.txt', 'planned', 'landscape']
+        ]
+      },
+      {
+        key: 'food',
+        title: '地道风物',
+        desc: '写实静物与美食微距风格',
+        items: [
+          ['09', '信宜三华李', '银妃果粉、水珠与摄影棚布光', 'plum still life', '09_sanhuali/sanhuali_V1.html', 'ready', 'food'],
+          ['10', '信宜怀乡鸡', '白切鸡、青花瓷盘与姜葱蘸料', 'local cuisine', '10_huaixiangji/huaixiangji_V1.html', 'ready', 'food'],
+          ['11', '信宜捞粉', '柔韧粉皮、酱油与韭菜油', 'rice noodle', '11_laofen/laofen_V1.html', 'ready', 'food'],
+          ['12', '信宜柴枪粉', '粗陶大碗、花生碎与袅袅热气', 'rice noodle', '12_chaiqiangfen/chaiqiangfen_V1.html', 'ready', 'food'],
+          ['14', '信宜大成山楂', '鲜红果簇、木枝与自然果点', 'hawthorn still life', '14_dacheng_shanzha/dacheng_shanzha_V1.html', 'ready', 'food'],
+          ['15', '信宜合水排粉', '农家院落、晾晒架与银色粉丝', 'rice vermicelli', '15_heshui_paifen/heshui_paifen_V1.html', 'ready', 'food'],
+          ['20', '寿桃籺', '蒸笼、桃形籺与寿字浮雕', 'traditional pastry', '20_shoutaoci/V1.txt', 'planned', 'food'],
+          ['21', '簸箕炊', '菱形切纹、蒜香油与竹编簸箕', 'local snack', '21_bojichui/V1.txt', 'planned', 'food']
+        ]
+      }
+    ];
+
+    const groupRoot = document.getElementById('catalog-groups');
+    const empty = document.getElementById('empty');
+    const search = document.getElementById('search');
+    let activeFilter = 'all';
+
+    function createCard(item) {
+      const [number, title, desc, caption, href, status, category] = item;
+      const planned = status === 'planned';
+      const article = document.createElement('article');
+      article.className = 'card';
+      article.dataset.category = category;
+      article.dataset.search = `${title} ${desc} ${caption} ${number}`.toLowerCase();
+      article.innerHTML = `
+        <div class="card-visual ${planned ? 'scene-plan' : `scene-${category}`}" aria-hidden="true">
+          <span class="scene-caption">${caption}</span>
+          <span class="scene-symbol">${number}</span>
+        </div>
+        <div class="card-body">
+          <div class="card-meta">
+            <span>展品 ${number}</span>
+            <span class="status ${planned ? 'planned' : ''}">${planned ? '筹备中' : '可进入'}</span>
+          </div>
+          <h4>${title}</h4>
+          <p>${desc}</p>
+          ${planned
+            ? `<a class="card-link" href="${href}" target="_blank" rel="noopener">查看设计说明</a>`
+            : `<a class="card-link" href="${href}">进入展品</a>`}
+        </div>`;
+      return article;
+    }
+
+    function renderGroups() {
+      groupRoot.innerHTML = '';
+      collections.forEach((group) => {
+        const section = document.createElement('section');
+        section.className = 'group';
+        section.dataset.group = group.key;
+        section.innerHTML = `<div class="group-heading"><h3>${group.title}</h3><p>${group.desc}</p></div><div class="grid"></div>`;
+        const grid = section.querySelector('.grid');
+        group.items.forEach((item) => grid.appendChild(createCard(item)));
+        groupRoot.appendChild(section);
+      });
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const query = search.value.trim().toLowerCase();
+      let visibleCount = 0;
+      document.querySelectorAll('.card').forEach((card) => {
+        const matchesFilter = activeFilter === 'all' || card.dataset.category === activeFilter;
+        const matchesQuery = !query || card.dataset.search.includes(query);
+        const visible = matchesFilter && matchesQuery;
+        card.classList.toggle('is-hidden', !visible);
+        if (visible) visibleCount += 1;
+      });
+      document.querySelectorAll('.group').forEach((group) => {
+        const visibleCards = group.querySelectorAll('.card:not(.is-hidden)').length;
+        group.hidden = visibleCards === 0;
+      });
+      empty.classList.toggle('visible', visibleCount === 0);
+    }
+
+    document.querySelectorAll('.filter').forEach((button) => {
+      button.addEventListener('click', () => {
+        activeFilter = button.dataset.filter;
+        document.querySelectorAll('.filter').forEach((item) => item.classList.toggle('active', item === button));
+        applyFilters();
+      });
+    });
+    search.addEventListener('input', applyFilters);
+    renderGroups();
+  </script>
+  <script type="module">
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      import('./runtime/pwa.js');
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,3148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>信宜天马山 · 高山草原与瀑布 3D 微缩沙盘 — 云上窦州</title>
+    <link rel="stylesheet" href="../runtime/museum-common.css" />
+  <style>
+    /* Critical fallback for direct file:// playback */
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+    #loading-veil.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    :root {
+      --bg-ink: #0f1614;
+      --panel-bg: rgba(17, 25, 23, 0.72);
+      --panel-border: rgba(214, 185, 130, 0.28);
+      --gold: #d8b572;
+      --gold-soft: rgba(216, 181, 114, 0.18);
+      --seal-red: #b7322a;
+      --seal-red-deep: #8d1f18;
+      --jade: #57c2a4;
+      --text-main: #f4efe6;
+      --text-muted: rgba(235, 227, 212, 0.72);
+      --font-serif: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", "SimSun", Georgia, serif;
+      --font-sans: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    }
+html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-ink);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+/* Loading Veil */
+    #loading-veil {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(36, 62, 54, 0.94), rgba(11, 17, 15, 0.99));
+      transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.85s ease;
+    }
+.loading-seal {
+      width: 64px;
+      height: 64px;
+      border-radius: 8px;
+      background: linear-gradient(145deg, var(--seal-red), var(--seal-red-deep));
+      border: 2px solid rgba(246, 221, 198, 0.42);
+      box-shadow:
+        0 10px 30px rgba(183, 50, 42, 0.38),
+        inset 0 0 0 3px rgba(183, 50, 42, 0.6),
+        inset 0 0 0 4px rgba(255, 232, 210, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-serif);
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      writing-mode: vertical-rl;
+      color: #fdf2e6;
+      animation: sealPulse 2.1s ease-in-out infinite;
+    }
+
+    @keyframes sealPulse {
+      0%, 100% { transform: translateY(0) scale(1); box-shadow: 0 10px 30px rgba(183, 50, 42, 0.36); }
+      50% { transform: translateY(-3px) scale(1.03); box-shadow: 0 16px 38px rgba(183, 50, 42, 0.56); }
+    }
+
+    .loading-title {
+      font-family: var(--font-serif);
+      font-size: 22px;
+      letter-spacing: 6px;
+      color: var(--text-main);
+    }
+
+    .loading-caption {
+      font-size: 13px;
+      letter-spacing: 2.5px;
+      color: var(--gold);
+      opacity: 0.88;
+    }
+
+    .loading-bar {
+      width: 170px;
+      height: 2px;
+      background: rgba(216, 181, 114, 0.2);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .loading-bar::after {
+      content: "";
+      display: block;
+      width: 48%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, var(--gold), #fff0cf, transparent);
+      animation: barSweep 1.3s ease-in-out infinite;
+    }
+
+    @keyframes barSweep {
+      0% { transform: translateX(-120%); }
+      100% { transform: translateX(260%); }
+    }
+
+    /* Error Banner */
+    #error-banner {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 1200;
+      display: none;
+      max-width: 460px;
+      width: calc(100% - 32px);
+      padding: 24px 28px;
+      border-radius: 14px;
+      background: rgba(26, 16, 16, 0.94);
+      border: 1px solid rgba(216, 100, 86, 0.55);
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65);
+      text-align: center;
+      backdrop-filter: blur(14px);
+    }
+
+    #error-banner.visible {
+      display: block;
+    }
+
+    #error-banner h2 {
+      font-family: var(--font-serif);
+      font-size: 18px;
+      color: #ffbeb6;
+      margin-bottom: 10px;
+      letter-spacing: 2px;
+    }
+
+    #error-banner p {
+      font-size: 13px;
+      line-height: 1.7;
+      color: rgba(246, 232, 224, 0.85);
+      word-break: break-word;
+    }
+
+    /* Top-left Museum Placard */
+    .museum-placard {
+      position: fixed;
+      top: 22px;
+      left: 22px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 18px 14px 14px;
+      border-radius: 12px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 245, 225, 0.08);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      pointer-events: none;
+    }
+
+    .placard-seal {
+      flex-shrink: 0;
+      width: 34px;
+      height: 60px;
+      border-radius: 5px;
+      background: linear-gradient(160deg, var(--seal-red), var(--seal-red-deep));
+      border: 1px solid rgba(255, 224, 198, 0.42);
+      box-shadow: inset 0 0 0 2px rgba(154, 34, 27, 0.85), 0 4px 12px rgba(141, 31, 24, 0.42);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      writing-mode: vertical-rl;
+      font-family: var(--font-serif);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      color: #fdf0e2;
+    }
+
+    .placard-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .placard-kicker {
+      font-size: 11px;
+      letter-spacing: 2.2px;
+      color: var(--gold);
+      font-weight: 500;
+    }
+
+    .placard-title {
+      font-family: var(--font-serif);
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      line-height: 1.15;
+      color: var(--text-main);
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    }
+
+    .placard-subtitle {
+      font-size: 12px;
+      letter-spacing: 1.4px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    /* Bottom-left Interaction Hint */
+    .interaction-hint {
+      position: fixed;
+      left: 22px;
+      bottom: 20px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 21, 0.64);
+      border: 1px solid rgba(216, 181, 114, 0.22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      font-size: 12px;
+      letter-spacing: 0.8px;
+      color: rgba(240, 234, 223, 0.84);
+      pointer-events: none;
+    }
+
+    .hint-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--jade);
+      box-shadow: 0 0 8px rgba(87, 194, 164, 0.85);
+    }
+
+    /* Top-right Glassmorphic Control Panel */
+    .control-panel {
+      position: fixed;
+      top: 22px;
+      right: 22px;
+      z-index: 30;
+      width: 282px;
+      border-radius: 14px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 245, 224, 0.09);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      overflow: hidden;
+      transition: width 0.25s ease;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 15px;
+      border-bottom: 1px solid rgba(216, 181, 114, 0.16);
+      cursor: pointer;
+    }
+
+    .control-panel.collapsed .panel-header {
+      border-bottom-color: transparent;
+    }
+
+    .panel-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-badge {
+      width: 7px;
+      height: 7px;
+      border-radius: 2px;
+      transform: rotate(45deg);
+      background: var(--gold);
+      box-shadow: 0 0 8px rgba(216, 181, 114, 0.55);
+    }
+
+    .panel-title {
+      font-family: var(--font-serif);
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      color: var(--text-main);
+    }
+
+    .panel-toggle-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(216, 181, 114, 0.25);
+      color: var(--gold);
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 13px;
+      transition: background 0.2s ease, transform 0.25s ease;
+    }
+
+    .panel-toggle-btn:hover {
+      background: rgba(216, 181, 114, 0.2);
+    }
+
+    .control-panel.collapsed .panel-toggle-btn svg {
+      transform: rotate(180deg);
+    }
+
+    .panel-body {
+      padding: 14px 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      max-height: 520px;
+      opacity: 1;
+      transition: max-height 0.32s ease, opacity 0.24s ease, padding 0.28s ease;
+    }
+
+    .control-panel.collapsed .panel-body {
+      max-height: 0;
+      opacity: 0;
+      padding-top: 0;
+      padding-bottom: 0;
+      pointer-events: none;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .control-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+    }
+
+    .control-value {
+      font-size: 12px;
+      color: var(--gold);
+      font-weight: 600;
+      letter-spacing: 0.6px;
+    }
+
+    /* Styled Range Slider */
+    input[type="range"].museum-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(87, 194, 164, 0.72) 0%, rgba(216, 181, 114, 0.85) 100%);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].museum-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fbf4e6;
+      border: 2px solid var(--gold);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input[type="range"].museum-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.14);
+      box-shadow: 0 0 0 4px rgba(216, 181, 114, 0.24);
+    }
+
+    input[type="range"].museum-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fbf4e6;
+      border: 2px solid var(--gold);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    }
+
+    .slider-scale {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: rgba(235, 227, 212, 0.48);
+      margin-top: -2px;
+    }
+
+    /* Button Grids */
+    .btn-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .btn-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .museum-btn {
+      padding: 8px 6px;
+      border-radius: 8px;
+      border: 1px solid rgba(216, 181, 114, 0.22);
+      background: rgba(255, 255, 255, 0.05);
+      color: rgba(244, 239, 230, 0.86);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      letter-spacing: 0.8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .museum-btn:hover {
+      background: rgba(216, 181, 114, 0.16);
+      border-color: rgba(216, 181, 114, 0.5);
+      color: #fff;
+    }
+
+    .museum-btn.active {
+      background: linear-gradient(145deg, rgba(183, 50, 42, 0.88), rgba(141, 31, 24, 0.92));
+      border-color: rgba(242, 198, 148, 0.65);
+      color: #fff8ee;
+      box-shadow: 0 4px 14px rgba(141, 31, 24, 0.42), inset 0 1px 0 rgba(255, 230, 200, 0.22);
+    }
+
+    .museum-btn.light-sunny.active {
+      background: linear-gradient(145deg, rgba(46, 134, 126, 0.88), rgba(31, 96, 98, 0.94));
+      border-color: rgba(146, 234, 216, 0.6);
+      box-shadow: 0 4px 14px rgba(42, 130, 124, 0.4);
+    }
+
+    .museum-btn.light-sunset.active {
+      background: linear-gradient(145deg, rgba(196, 86, 46, 0.9), rgba(142, 46, 38, 0.94));
+      border-color: rgba(255, 198, 132, 0.65);
+      box-shadow: 0 4px 14px rgba(186, 76, 40, 0.44);
+    }
+
+    /* Toggle Row */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 8px;
+      border-top: 1px solid rgba(216, 181, 114, 0.14);
+    }
+
+    .toggle-label {
+      font-size: 12px;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 42px;
+      height: 22px;
+      cursor: pointer;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .switch-track {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(216, 181, 114, 0.3);
+      transition: background 0.22s ease, border-color 0.22s ease;
+    }
+
+    .switch-track::before {
+      content: "";
+      position: absolute;
+      left: 2px;
+      top: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #efe6d8;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .switch input:checked + .switch-track {
+      background: rgba(87, 194, 164, 0.72);
+      border-color: rgba(154, 238, 212, 0.72);
+    }
+
+    .switch input:checked + .switch-track::before {
+      transform: translateX(20px);
+      background: #ffffff;
+    }
+
+    @media (max-width: 720px) {
+      .museum-placard {
+        top: 12px;
+        left: 12px;
+        padding: 10px 13px 10px 10px;
+        gap: 10px;
+      }
+      .placard-seal {
+        width: 28px;
+        height: 48px;
+        font-size: 13px;
+      }
+      .placard-title {
+        font-size: 19px;
+      }
+      .placard-subtitle {
+        font-size: 11px;
+      }
+      .control-panel {
+        top: 12px;
+        right: 12px;
+        width: 244px;
+      }
+      .interaction-hint {
+        left: 12px;
+        bottom: 12px;
+        font-size: 11px;
+        padding: 6px 11px;
+      }
+    }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+  <meta name="theme-color" content="#090b0e" />
+  <script>
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      const manifestLink = document.createElement('link');
+      manifestLink.rel = 'manifest';
+      manifestLink.href = '../manifest.webmanifest';
+      document.head.appendChild(manifestLink);
+    }
+  </script>
+  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml" />
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- Loading Veil -->
+  <div id="loading-veil" aria-live="polite">
+    <div class="loading-seal">天马</div>
+    <div class="loading-title">信宜天马山</div>
+    <div class="loading-caption">高山草甸生翠色 · 峭壁银瀑落碧潭</div>
+    <div class="loading-bar"></div>
+  </div>
+
+  <!-- Fallback Error Banner -->
+  <div id="error-banner" role="alert">
+    <h2>三维展台初始化受阻</h2>
+    <p id="error-message">您的浏览器暂不支持 WebGL 或渲染上下文初始化失败，请开启硬件加速后刷新重试。</p>
+  </div>
+
+  <!-- Museum Placard -->
+  <aside class="museum-placard">
+    <div class="placard-seal">天马</div>
+    <div class="placard-copy">
+      <div class="placard-kicker">云上窦州 · 信宜高山草原微缩沙盘</div>
+      <h1 class="placard-title">信宜天马山</h1>
+      <div class="placard-subtitle">南国高山草甸 · 花岗峭壁飞瀑深潭</div>
+    </div>
+  </aside>
+
+  <!-- Control Panel -->
+  <section class="control-panel" id="control-panel" aria-label="展品交互控制台">
+    <div class="panel-header" id="panel-header">
+      <div class="panel-title-wrap">
+        <span class="panel-badge"></span>
+        <span class="panel-title">沙盘赏玩调控</span>
+      </div>
+      <button class="panel-toggle-btn" id="panel-toggle-btn" type="button" aria-label="折叠或展开控制面板">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+      </button>
+    </div>
+
+    <div class="panel-body" id="panel-body">
+      <!-- Flow Speed -->
+      <div class="control-group">
+        <div class="control-label-row">
+          <span>水流速度调节</span>
+          <span class="control-value" id="flow-speed-label">1.0× · 飞瀑流泉</span>
+        </div>
+        <input
+          type="range"
+          id="flow-speed-slider"
+          class="museum-slider"
+          min="0.2"
+          max="2.2"
+          step="0.05"
+          value="1.0"
+          aria-label="水流速度调节"
+        />
+        <div class="slider-scale">
+          <span>涓涓细流</span>
+          <span>飞瀑流泉</span>
+          <span>万马奔腾</span>
+        </div>
+      </div>
+
+      <!-- Camera Presets -->
+      <div class="control-group">
+        <div class="control-label-row">
+          <span>视角预设</span>
+          <span class="control-value" id="camera-preset-label">全景沙盘</span>
+        </div>
+        <div class="btn-grid-3">
+          <button type="button" class="museum-btn active" id="btn-view-panorama" data-preset="panorama">全景</button>
+          <button type="button" class="museum-btn" id="btn-view-waterfall" data-preset="waterfall">瀑布特写</button>
+          <button type="button" class="museum-btn" id="btn-view-meadow" data-preset="meadow">草原俯瞰</button>
+        </div>
+      </div>
+
+      <!-- Lighting Atmosphere -->
+      <div class="control-group">
+        <div class="control-label-row">
+          <span>天色光影</span>
+          <span class="control-value" id="lighting-label">晴天明媚</span>
+        </div>
+        <div class="btn-grid-2">
+          <button type="button" class="museum-btn light-sunny active" id="btn-light-sunny" data-light="sunny">☀ 晴天</button>
+          <button type="button" class="museum-btn light-sunset" id="btn-light-sunset" data-light="sunset">◐ 晚霞</button>
+        </div>
+      </div>
+
+      <!-- Auto Rotate -->
+      <div class="toggle-row">
+        <span class="toggle-label">展台自动缓慢旋转</span>
+        <label class="switch">
+          <input type="checkbox" id="auto-rotate-toggle" />
+          <span class="switch-track"></span>
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interaction Hint -->
+  <div class="interaction-hint">
+    <span class="hint-dot"></span>
+    <span>左键拖拽旋转 · 右键平移 · 滚轮缩放赏玩微缩沙盘</span>
+  </div>
+
+  <script src="../runtime/museum-runtime-global.js"></script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    /* =========================================================================
+     * 1. Deterministic Noise & Unified Geology Sampler (12 x 12 Diorama)
+     * ========================================================================= */
+    const DIORAMA_SIZE = 12.0;
+    const HALF_SIZE = DIORAMA_SIZE * 0.5;
+    const BASE_BOTTOM_Y = -1.22;
+    const WATER_Y = 0.62;
+
+    // Shared waterfall coordinates for tight terrain / waterfall / pool alignment
+    const WF_X = 2.15;
+    const WF_TOP_Z = -1.52;
+    const WF_TOP_Y = 3.92;
+    const WF_PLUNGE_Z = -0.04;
+    const WF_SIDE_X = 2.74;
+    const WF_SIDE_PLUNGE_Z = -0.02;
+
+    function fract(x) { return x - Math.floor(x); }
+    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+    function lerp(a, b, t) { return a + (b - a) * t; }
+    function smoothstep(e0, e1, x) {
+      const t = clamp((x - e0) / (e1 - e0), 0.0, 1.0);
+      return t * t * (3.0 - 2.0 * t);
+    }
+
+    function hash2(x, y) {
+      const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+      return fract(h);
+    }
+
+    function seededRandom(seed) {
+      let s = seed >>> 0;
+      return () => {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        return s / 4294967296;
+      };
+    }
+
+    function valueNoise(x, y) {
+      const ix = Math.floor(x);
+      const iy = Math.floor(y);
+      const fx = x - ix;
+      const fy = y - iy;
+      const ux = fx * fx * (3.0 - 2.0 * fx);
+      const uy = fy * fy * (3.0 - 2.0 * fy);
+      const a = hash2(ix, iy);
+      const b = hash2(ix + 1, iy);
+      const c = hash2(ix, iy + 1);
+      const d = hash2(ix + 1, iy + 1);
+      return lerp(lerp(a, b, ux), lerp(c, d, ux), uy);
+    }
+
+    function fbm(x, y, octaves = 4) {
+      let val = 0.0;
+      let amp = 0.5;
+      let freq = 1.0;
+      let norm = 0.0;
+      for (let i = 0; i < octaves; i++) {
+        val += amp * valueNoise(x * freq, y * freq);
+        norm += amp;
+        freq *= 2.03;
+        amp *= 0.5;
+      }
+      return val / norm;
+    }
+
+    function ridgedFbm(x, y, octaves = 4) {
+      let val = 0.0;
+      let amp = 0.5;
+      let freq = 1.0;
+      let norm = 0.0;
+      for (let i = 0; i < octaves; i++) {
+        const n = 1.0 - Math.abs(valueNoise(x * freq, y * freq) * 2.0 - 1.0);
+        val += amp * n * n;
+        norm += amp;
+        freq *= 2.08;
+        amp *= 0.48;
+      }
+      return val / norm;
+    }
+
+    function upperStreamCenterX(z) {
+      // Smooth curved alpine brook from (3.25, -5.8) down to waterfall notch (2.15, -1.52)
+      const t = clamp((z - (-5.8)) / (WF_TOP_Z - (-5.8)), 0.0, 1.0);
+      return lerp(3.15, WF_X, smoothstep(0.0, 1.0, t)) + Math.sin(t * Math.PI * 1.4) * 0.28;
+    }
+
+    function meadowFootpathMask(x, z) {
+      // Winding highland trail from SW meadow (-5.2, 4.4) toward scenic overlook (-0.65, 1.35)
+      const t = clamp((z - 0.9) / 3.8, 0.0, 1.0);
+      if (z < 0.7 || z > 5.0 || x > 0.2) return 0.0;
+      const pathX = lerp(-0.85, -4.95, t) + Math.sin(t * Math.PI * 2.0) * 0.52;
+      const dist = Math.abs(x - pathX);
+      const endFade = smoothstep(0.75, 1.25, z) * (1.0 - smoothstep(4.45, 4.95, z));
+      return (1.0 - smoothstep(0.14, 0.36, dist)) * endFade;
+    }
+
+    function sampleGeology(x, z) {
+      // 1. Softly rolling emerald highland meadow (Left / South-West half)
+      const nBroad = fbm(x * 0.21 + 4.3, z * 0.21 - 2.1, 4);
+      const nDetail = fbm(x * 0.55 - 1.7, z * 0.55 + 6.4, 3);
+      const westRidge = Math.exp(-((x + 3.6) * (x + 3.6) / 15.5 + (z + 2.2) * (z + 2.2) / 17.5)) * 1.82;
+      const swSwell = Math.exp(-((x + 3.8) * (x + 3.8) / 11.5 + (z - 3.0) * (z - 3.0) / 12.0)) * 0.96;
+      const nwShoulder = Math.exp(-((x + 1.4) * (x + 1.4) / 11.5 + (z + 4.4) * (z + 4.4) / 10.5)) * 1.28;
+      const meadowH = 0.88 + westRidge + swSwell + nwShoulder + (nBroad - 0.5) * 0.64 + (nDetail - 0.5) * 0.14;
+
+      // 2. Steep grey-brown granite cliff plateau (Right / North-East half)
+      const cliffEdgeNoise = (fbm(x * 0.45 + 1.2, z * 0.45 - 3.1, 3) - 0.5) * 0.65;
+      // Diagonal ridge separating meadow on left from steep granite cliff on north-east
+      const eastMask = smoothstep(-0.25, 1.55, x + 0.18 * (-z) + cliffEdgeNoise * 0.65);
+      // Sharp cliff drop line around z = -1.48 near waterfall, curving forward slightly on east flank
+      const cliffLineZ = -1.48 + smoothstep(2.9, 5.4, x) * 1.15 - smoothstep(1.2, -0.3, x) * 0.95 + cliffEdgeNoise * 0.42;
+      const cliffNorthMask = 1.0 - smoothstep(cliffLineZ - 0.12, cliffLineZ + 1.08, z);
+
+      // Granite mass & stepped horizontal strata ledges
+      const graniteRidge = ridgedFbm(x * 0.36 + 7.2, z * 0.36 - 4.4, 4);
+      const cragMicro = ridgedFbm(x * 1.05 - 2.3, z * 1.05 + 5.1, 3);
+      const neSummit = Math.exp(-((x - 4.45) * (x - 4.45) / 7.2 + (z + 4.1) * (z + 4.1) / 8.0)) * 1.85;
+      const westFlankPeak = Math.exp(-((x - 0.65) * (x - 0.65) / 3.8 + (z + 3.6) * (z + 3.6) / 6.5)) * 1.22;
+      const eastButtress = Math.exp(-((x - 4.95) * (x - 4.95) / 4.2 + (z + 0.85) * (z + 0.85) / 5.2)) * 1.55;
+
+      let rawCliffH = 3.58 + neSummit + westFlankPeak + eastButtress + (graniteRidge - 0.45) * 1.22 + (cragMicro - 0.5) * 0.28;
+      // Subtle stepped granite benching on the cliff face
+      const cliffRamp = eastMask * cliffNorthMask;
+      const steppedRamp = cliffRamp + Math.sin(cliffRamp * Math.PI * 5.0) * 0.032 * smoothstep(0.08, 0.92, cliffRamp) * (1.0 - smoothstep(0.7, 1.0, cliffRamp));
+
+      // Combine meadow & cliff
+      let h = lerp(meadowH, Math.max(meadowH + 0.35, rawCliffH), clamp(steppedRamp, 0.0, 1.0));
+
+      // Secondary rocky eastern shore ridge wrapping east of pool (x > 4.2, z > -0.2)
+      const eastShoreRocky = smoothstep(3.85, 5.55, x) * smoothstep(-0.8, 3.6, z) * (1.0 - smoothstep(4.2, 5.9, z));
+      h += eastShoreRocky * (0.72 + (cragMicro - 0.4) * 0.55);
+
+      // 3. Upper mountain stream channel & waterfall cliff notch
+      const sCenterX = upperStreamCenterX(z);
+      const distToStream = Math.abs(x - sCenterX);
+      const inUpperRun = smoothstep(-6.2, -5.4, z) * (1.0 - smoothstep(WF_TOP_Z - 0.05, WF_TOP_Z + 0.42, z));
+      const streamCarve = (1.0 - smoothstep(0.18, 0.88, distToStream)) * inUpperRun;
+      const targetStreamBed = lerp(4.42, WF_TOP_Y - 0.06, clamp((z + 5.8) / (WF_TOP_Z + 5.8), 0.0, 1.0));
+      h = lerp(h, Math.min(h, targetStreamBed), streamCarve * 0.92);
+
+      // Clean dramatic drop directly behind the falling waterfall sheet so water clears rock naturally
+      const wfCleftX = 1.0 - smoothstep(0.45, 1.28, Math.abs(x - (WF_X + 0.14)));
+      const wfDropZ = smoothstep(WF_TOP_Z - 0.04, WF_TOP_Z + 0.52, z) * (1.0 - smoothstep(0.45, 1.65, z));
+      const wfCleftCarve = wfCleftX * wfDropZ;
+      if (wfCleftCarve > 0.001) {
+        const dropProgress = smoothstep(WF_TOP_Z, WF_TOP_Z + 0.62, z);
+        const cliffBehindY = lerp(WF_TOP_Y - 0.14, 0.08, Math.pow(dropProgress, 0.72));
+        h = lerp(h, Math.min(h, cliffBehindY), wfCleftCarve * 0.96);
+      }
+
+      // 4. Crystal-clear emerald plunge pool basin (nestled cleanly inside diorama)
+      const px = (x - 2.02) / 2.22;
+      const pz = (z - 1.62) / 2.32;
+      const angle = Math.atan2(pz, px);
+      const organicR = 1.0 + 0.12 * Math.sin(angle * 2.0 + 0.5) + 0.07 * Math.cos(angle * 3.0 - 0.9) - 0.06 * Math.sin(angle + 0.3);
+      const poolRadial = Math.sqrt(px * px + pz * pz) / organicR;
+      const poolMask = 1.0 - smoothstep(0.68, 1.12, poolRadial);
+
+      // Extra deep plunge cauldron directly underneath waterfall impact (WF_X, WF_PLUNGE_Z)
+      const plungeDist = Math.hypot((x - WF_X) / 1.15, (z - (WF_PLUNGE_Z + 0.18)) / 1.05);
+      const plungeBowl = 1.0 - smoothstep(0.2, 1.18, plungeDist);
+
+      const totalPoolInfluence = clamp(Math.max(poolMask, plungeBowl * 0.98), 0.0, 1.0);
+      if (totalPoolInfluence > 0.001) {
+        const bedNoise = (fbm(x * 1.1 + 3.0, z * 1.1 - 2.0, 3) - 0.5) * 0.14;
+        const deepPoolY = -0.34 - plungeBowl * 0.16 + bedNoise;
+        // Preserve steep cliff rim behind z < -0.58 while carving basin forward of cliff base
+        const basinAllow = smoothstep(-0.78, -0.26, z);
+        const carve = totalPoolInfluence * basinAllow;
+        h = lerp(h, deepPoolY, smoothstep(0.0, 0.95, carve));
+      }
+
+      // Slight smooth depression along the winding highland footpath
+      const pathMask = meadowFootpathMask(x, z) * (1.0 - totalPoolInfluence);
+      h -= pathMask * 0.045;
+
+      // Ensure perimeter edges remain gracefully above the wooden border top (-1.04) and keep pool enclosed
+      const southRimGuard = smoothstep(4.35, 5.75, z);
+      h = Math.max(h, lerp(h, Math.max(h, 0.96 + (nBroad - 0.5) * 0.25), southRimGuard));
+
+      // Compute biome masks
+      const waterDepth = Math.max(0.0, WATER_Y - h);
+      const isUnderwater = smoothstep(-0.04, 0.08, waterDepth);
+      const graniteMask = clamp(
+        smoothstep(0.24, 0.64, eastMask * cliffNorthMask) +
+        eastShoreRocky * 0.85 +
+        smoothstep(3.35, 4.15, h) * eastMask * 0.78 +
+        wfCleftCarve * 0.9,
+        0.0, 1.0
+      );
+      const streamMask = clamp((1.0 - smoothstep(0.14, 0.42, distToStream)) * inUpperRun, 0.0, 1.0);
+      const meadowMask = clamp((1.0 - graniteMask * 0.95) * (1.0 - isUnderwater) * (1.0 - smoothstep(0.0, 0.18, WATER_Y + 0.14 - h)) * (1.0 - pathMask * 0.85), 0.0, 1.0);
+
+      return {
+        height: h,
+        meadowMask,
+        graniteMask,
+        pathMask,
+        streamMask,
+        poolMask: totalPoolInfluence,
+        waterDepth
+      };
+    }
+
+    function computeTerrainSlope(x, z) {
+      const eps = 0.09;
+      const hx1 = sampleGeology(x + eps, z).height;
+      const hx0 = sampleGeology(x - eps, z).height;
+      const hz1 = sampleGeology(x, z + eps).height;
+      const hz0 = sampleGeology(x, z - eps).height;
+      const dx = (hx1 - hx0) / (2.0 * eps);
+      const dz = (hz1 - hz0) / (2.0 * eps);
+      return {
+        slope: Math.sqrt(dx * dx + dz * dz),
+        normal: new THREE.Vector3(-dx, 1.0, -dz).normalize()
+      };
+    }
+
+    /* =========================================================================
+     * 2. Procedural Canvas Textures (Albedo, Bump, Roughness, Wood, Granite, Mist)
+     * ========================================================================= */
+    function createTerrainMaps(res = 768) {
+      const albedoCanvas = document.createElement('canvas');
+      const bumpCanvas = document.createElement('canvas');
+      const roughCanvas = document.createElement('canvas');
+      albedoCanvas.width = bumpCanvas.width = roughCanvas.width = res;
+      albedoCanvas.height = bumpCanvas.height = roughCanvas.height = res;
+
+      const aCtx = albedoCanvas.getContext('2d');
+      const bCtx = bumpCanvas.getContext('2d');
+      const rCtx = roughCanvas.getContext('2d');
+      const aImg = aCtx.createImageData(res, res);
+      const bImg = bCtx.createImageData(res, res);
+      const rImg = rCtx.createImageData(res, res);
+
+      for (let py = 0; py < res; py++) {
+        const v = py / (res - 1);
+        const z = -HALF_SIZE + v * DIORAMA_SIZE;
+        for (let px = 0; px < res; px++) {
+          const u = px / (res - 1);
+          const x = -HALF_SIZE + u * DIORAMA_SIZE;
+
+          const geo = sampleGeology(x, z);
+          const { slope } = computeTerrainSlope(x, z);
+          const steepness = smoothstep(0.45, 1.35, slope);
+
+          // Procedural micro-detail signals
+          const micro = fbm(x * 3.8 + 11.2, z * 3.8 - 7.4, 3);
+          const fine = valueNoise(x * 16.5, z * 16.5);
+          const strata = fbm(x * 1.4, geo.height * 4.2 + z * 0.45, 3);
+          const cracks = ridgedFbm(x * 2.6 + geo.height * 0.7, z * 2.6 - geo.height * 0.5, 3);
+
+          // 1) Emerald alpine meadow color palette (tender green, jade hollow, golden-olive ridge)
+          const sunLift = smoothstep(1.1, 3.0, geo.height);
+          const grassSwirl = fbm(x * 0.75 + 2.5, z * 0.75 - 1.3, 3);
+          let mR = lerp(52, 118, grassSwirl) + sunLift * 24 + (fine - 0.5) * 18;
+          let mG = lerp(112, 166, grassSwirl) + sunLift * 18 + (micro - 0.5) * 20;
+          let mB = lerp(48, 64, grassSwirl) + (fine - 0.5) * 12;
+
+          // Subtle alpine wild-moss / shadowed hollow richness
+          const hollowShade = 1.0 - smoothstep(0.95, 2.25, geo.height);
+          mR -= hollowShade * 12;
+          mG -= hollowShade * 10;
+          mB += hollowShade * 5;
+
+          // Footpath warm alpine earth
+          if (geo.pathMask > 0.01) {
+            const pR = 158 + (fine - 0.5) * 26;
+            const pG = 132 + (micro - 0.5) * 22;
+            const pB = 96 + (fine - 0.5) * 18;
+            mR = lerp(mR, pR, geo.pathMask * 0.82);
+            mG = lerp(mG, pG, geo.pathMask * 0.82);
+            mB = lerp(mB, pB, geo.pathMask * 0.82);
+          }
+
+          // 2) Grey-brown weathered granite cliff palette
+          const bandTone = lerp(0.76, 1.18, strata);
+          const crackDark = smoothstep(0.68, 0.94, cracks) * 0.36;
+          let gR = (118 * bandTone + (fine - 0.5) * 22) * (1.0 - crackDark);
+          let gG = (110 * bandTone + (fine - 0.5) * 20) * (1.0 - crackDark);
+          let gB = (101 * bandTone + (fine - 0.5) * 18) * (1.0 - crackDark);
+
+          // Moss & highland lichen clinging to flatter granite ledges
+          const ledgeMoss = clamp((1.0 - steepness) * smoothstep(0.35, 0.72, micro) * 0.72, 0.0, 0.8);
+          gR = lerp(gR, 72, ledgeMoss);
+          gG = lerp(gG, 114, ledgeMoss);
+          gB = lerp(gB, 58, ledgeMoss);
+
+          // Blend rock into meadow using granite mask + steep cliff exposure
+          const rockFactor = clamp(Math.max(geo.graniteMask, steepness * 0.92), 0.0, 1.0);
+          let r = lerp(mR, gR, rockFactor);
+          let g = lerp(mG, gG, rockFactor);
+          let b = lerp(mB, gB, rockFactor);
+
+          // Wet dark stone sheen around waterfall splash & upper stream bed
+          const wfWetZone = Math.exp(-((x - WF_X) * (x - WF_X) / 1.45 + (z - (WF_TOP_Z + 0.65)) * (z - (WF_TOP_Z + 0.65)) / 1.65));
+          const shoreWet = smoothstep(WATER_Y + 0.24, WATER_Y - 0.02, geo.height) * geo.poolMask;
+          const wetness = clamp(Math.max(wfWetZone * 0.85, shoreWet, geo.streamMask * 0.95), 0.0, 1.0);
+          r *= lerp(1.0, 0.62, wetness);
+          g *= lerp(1.0, 0.66, wetness);
+          b *= lerp(1.0, 0.68, wetness);
+
+          // 3) Plunge pool sandy-jade & pebble floor beneath water surface
+          if (geo.waterDepth > 0.0) {
+            const depthT = smoothstep(0.0, 0.95, geo.waterDepth);
+            const pebble = valueNoise(x * 13.0, z * 13.0);
+            const shallowR = 132 + (pebble - 0.5) * 32;
+            const shallowG = 148 + (pebble - 0.5) * 28;
+            const shallowB = 126 + (pebble - 0.5) * 22;
+            const deepR = 18 + pebble * 14;
+            const deepG = 78 + pebble * 22;
+            const deepB = 74 + pebble * 20;
+            const bedR = lerp(shallowR, deepR, depthT);
+            const bedG = lerp(shallowG, deepG, depthT);
+            const bedB = lerp(shallowB, deepB, depthT);
+            const subBlend = smoothstep(0.0, 0.14, geo.waterDepth);
+            r = lerp(r, bedR, subBlend);
+            g = lerp(g, bedG, subBlend);
+            b = lerp(b, bedB, subBlend);
+          }
+
+          // Bump height (rock fracture + strata + turf micrograin)
+          const rockBump = strata * 0.45 + (1.0 - cracks) * 0.4 + fine * 0.15;
+          const turfBump = micro * 0.55 + fine * 0.45;
+          const bumpVal = Math.round(clamp(lerp(turfBump, rockBump, rockFactor), 0.0, 1.0) * 255);
+
+          // Roughness (matte grass, textured granite, glossy wet rocks)
+          let roughVal = lerp(0.89, 0.82, rockFactor);
+          roughVal = lerp(roughVal, 0.24, wetness);
+          if (geo.waterDepth > 0.02) roughVal = 0.28;
+          const roughByte = Math.round(clamp(roughVal, 0.14, 0.98) * 255);
+
+          const idx = (py * res + px) * 4;
+          aImg.data[idx] = clamp(Math.round(r), 0, 255);
+          aImg.data[idx + 1] = clamp(Math.round(g), 0, 255);
+          aImg.data[idx + 2] = clamp(Math.round(b), 0, 255);
+          aImg.data[idx + 3] = 255;
+
+          bImg.data[idx] = bImg.data[idx + 1] = bImg.data[idx + 2] = bumpVal;
+          bImg.data[idx + 3] = 255;
+
+          rImg.data[idx] = rImg.data[idx + 1] = rImg.data[idx + 2] = roughByte;
+          rImg.data[idx + 3] = 255;
+        }
+      }
+
+      aCtx.putImageData(aImg, 0, 0);
+      bCtx.putImageData(bImg, 0, 0);
+      rCtx.putImageData(rImg, 0, 0);
+
+      const albedoTex = new THREE.CanvasTexture(albedoCanvas);
+      albedoTex.colorSpace = THREE.SRGBColorSpace;
+      albedoTex.anisotropy = 8;
+
+      const bumpTex = new THREE.CanvasTexture(bumpCanvas);
+      bumpTex.anisotropy = 4;
+
+      const roughTex = new THREE.CanvasTexture(roughCanvas);
+      roughTex.anisotropy = 4;
+
+      return { albedoTex, bumpTex, roughTex };
+    }
+
+    function createGraniteTexture() {
+      const size = 512;
+      const colC = document.createElement('canvas');
+      const bmpC = document.createElement('canvas');
+      colC.width = bmpC.width = size;
+      colC.height = bmpC.height = size;
+      const cCtx = colC.getContext('2d');
+      const bCtx = bmpC.getContext('2d');
+      const cImg = cCtx.createImageData(size, size);
+      const bImg = bCtx.createImageData(size, size);
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const u = x / size;
+          const v = y / size;
+          const strata = fbm(u * 6.0, v * 14.0, 4);
+          const speckle = valueNoise(u * 48.0, v * 48.0);
+          const crack = ridgedFbm(u * 10.0 + 3.1, v * 10.0 - 1.7, 3);
+          const shade = lerp(0.68, 1.15, strata) * (1.0 - smoothstep(0.72, 0.96, crack) * 0.42);
+          const quartz = smoothstep(0.76, 0.94, speckle) * 24;
+
+          const r = clamp(Math.round(126 * shade + quartz), 0, 255);
+          const g = clamp(Math.round(118 * shade + quartz * 0.92), 0, 255);
+          const b = clamp(Math.round(109 * shade + quartz * 0.85), 0, 255);
+          const bv = clamp(Math.round((strata * 0.5 + (1.0 - crack) * 0.35 + speckle * 0.15) * 255), 0, 255);
+
+          const i = (y * size + x) * 4;
+          cImg.data[i] = r; cImg.data[i + 1] = g; cImg.data[i + 2] = b; cImg.data[i + 3] = 255;
+          bImg.data[i] = bImg.data[i + 1] = bImg.data[i + 2] = bv; bImg.data[i + 3] = 255;
+        }
+      }
+      cCtx.putImageData(cImg, 0, 0);
+      bCtx.putImageData(bImg, 0, 0);
+
+      const map = new THREE.CanvasTexture(colC);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      map.anisotropy = 4;
+
+      const bumpMap = new THREE.CanvasTexture(bmpC);
+      bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+      return { map, bumpMap };
+    }
+
+    function createStrataSkirtTexture() {
+      const size = 512;
+      const c = document.createElement('canvas');
+      const b = document.createElement('canvas');
+      c.width = b.width = size;
+      c.height = b.height = size;
+      const ctx = c.getContext('2d');
+      const bCtx = b.getContext('2d');
+      const img = ctx.createImageData(size, size);
+      const bImg = bCtx.createImageData(size, size);
+
+      for (let y = 0; y < size; y++) {
+        const v = y / (size - 1); // 0 top, 1 bottom
+        for (let x = 0; x < size; x++) {
+          const u = x / (size - 1);
+          const warp = (fbm(u * 5.0, v * 4.0, 3) - 0.5) * 0.08;
+          const depth = clamp(v + warp, 0.0, 1.0);
+          const grain = fbm(u * 18.0, v * 28.0, 3);
+          const cracks = ridgedFbm(u * 9.0, v * 14.0, 3);
+
+          // Layered geological profile: dark humus -> warm ochre subsoil -> grey-brown granite bedrock
+          let r, g, bl;
+          if (depth < 0.09) {
+            r = 58; g = 50; bl = 38;
+          } else if (depth < 0.24) {
+            const t = (depth - 0.09) / 0.15;
+            r = lerp(84, 98, t);
+            g = lerp(68, 80, t);
+            bl = lerp(52, 62, t);
+          } else {
+            const t = (depth - 0.24) / 0.76;
+            r = lerp(92, 62, t);
+            g = lerp(84, 57, t);
+            bl = lerp(75, 53, t);
+          }
+
+          const mod = lerp(0.8, 1.18, grain) * (1.0 - smoothstep(0.75, 0.96, cracks) * 0.28);
+          const i = (y * size + x) * 4;
+          img.data[i] = clamp(Math.round(r * mod), 0, 255);
+          img.data[i + 1] = clamp(Math.round(g * mod), 0, 255);
+          img.data[i + 2] = clamp(Math.round(bl * mod), 0, 255);
+          img.data[i + 3] = 255;
+
+          const bv = clamp(Math.round((grain * 0.6 + (1.0 - cracks) * 0.4) * 255), 0, 255);
+          bImg.data[i] = bImg.data[i + 1] = bImg.data[i + 2] = bv;
+          bImg.data[i + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      bCtx.putImageData(bImg, 0, 0);
+
+      const map = new THREE.CanvasTexture(c);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.wrapS = THREE.RepeatWrapping;
+      map.wrapT = THREE.ClampToEdgeWrapping;
+      map.anisotropy = 4;
+
+      const bumpMap = new THREE.CanvasTexture(b);
+      bumpMap.wrapS = THREE.RepeatWrapping;
+      bumpMap.wrapT = THREE.ClampToEdgeWrapping;
+      return { map, bumpMap };
+    }
+
+    function createWalnutWoodTexture() {
+      const size = 512;
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const ctx = c.getContext('2d');
+      const img = ctx.createImageData(size, size);
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const u = x / size;
+          const v = y / size;
+          const ring = Math.sin((v * 26.0 + fbm(u * 4.5, v * 5.0, 3) * 3.8) * Math.PI);
+          const grain = fbm(u * 38.0, v * 6.0, 3);
+          const t = clamp(ring * 0.35 + 0.5 + (grain - 0.5) * 0.35, 0.0, 1.0);
+          const i = (y * size + x) * 4;
+          img.data[i] = Math.round(lerp(42, 78, t));
+          img.data[i + 1] = Math.round(lerp(27, 50, t));
+          img.data[i + 2] = Math.round(lerp(18, 34, t));
+          img.data[i + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 1);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function createBrassPlaqueTexture() {
+      const w = 512, h = 128;
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, '#a68247');
+      grad.addColorStop(0.5, '#d9ba7b');
+      grad.addColorStop(1, '#98743a');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Hairline border
+      ctx.strokeStyle = 'rgba(46, 30, 14, 0.65)';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(10, 10, w - 20, h - 20);
+
+      // Engraved inscription
+      ctx.fillStyle = '#2d1c0d';
+      ctx.font = 'bold 34px "Songti SC", "STSong", "SimSun", serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('信宜天马山 · 草原飞瀑沙盘', w / 2, h / 2 + 2);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function createSoftMistTexture() {
+      const size = 256;
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, size, size);
+
+      // Multi-lobe organic cloud puff
+      const blobs = [
+        [0.50, 0.50, 0.44, 0.58],
+        [0.37, 0.46, 0.30, 0.42],
+        [0.64, 0.48, 0.29, 0.40],
+        [0.50, 0.38, 0.28, 0.36],
+        [0.46, 0.62, 0.27, 0.34]
+      ];
+      for (const [bx, by, br, ba] of blobs) {
+        const g = ctx.createRadialGradient(bx * size, by * size, 0, bx * size, by * size, br * size);
+        g.addColorStop(0.0, `rgba(255,255,255,${ba})`);
+        g.addColorStop(0.55, `rgba(246,252,255,${ba * 0.48})`);
+        g.addColorStop(1.0, 'rgba(240,250,255,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(bx * size, by * size, br * size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createSprayDropletTexture() {
+      const size = 128;
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(size * 0.46, size * 0.44, 2, size * 0.5, size * 0.5, size * 0.48);
+      g.addColorStop(0.0, 'rgba(255,255,255,1.0)');
+      g.addColorStop(0.35, 'rgba(242,252,255,0.88)');
+      g.addColorStop(0.7, 'rgba(218,244,250,0.34)');
+      g.addColorStop(1.0, 'rgba(200,238,248,0.0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, size, size);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    /* =========================================================================
+     * 3. Procedural PMREM Environment Generator (Sunny & Sunset)
+     * ========================================================================= */
+    function buildEnvironmentMap(renderer, mode) {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      pmrem.compileEquirectangularShader();
+      const envScene = new THREE.Scene();
+
+      const domeGeo = new THREE.SphereGeometry(20, 32, 24);
+      const isSunny = mode === 'sunny';
+      const domeMat = new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        uniforms: {
+          uTop: { value: new THREE.Color(isSunny ? 0x2c78d4 : 0x2d2b5c) },
+          uMid: { value: new THREE.Color(isSunny ? 0x8cc8f2 : 0xc7636e) },
+          uHor: { value: new THREE.Color(isSunny ? 0xe5f4fb : 0xffaa5e) },
+          uGround: { value: new THREE.Color(isSunny ? 0x3b5838 : 0x30232e) },
+          uSunDir: { value: new THREE.Vector3(isSunny ? 0.5 : -0.82, isSunny ? 0.72 : 0.25, isSunny ? 0.42 : 0.42).normalize() },
+          uSunCol: { value: new THREE.Color(isSunny ? 0xfff8e4 : 0xffbe68) }
+        },
+        vertexShader: `
+          varying vec3 vDir;
+          void main() {
+            vDir = normalize(position);
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uTop, uMid, uHor, uGround, uSunDir, uSunCol;
+          varying vec3 vDir;
+          void main() {
+            vec3 d = normalize(vDir);
+            float h = d.y;
+            vec3 sky = mix(uHor, uMid, smoothstep(0.0, 0.34, h));
+            sky = mix(sky, uTop, smoothstep(0.28, 0.92, h));
+            vec3 col = mix(uGround, sky, smoothstep(-0.14, 0.04, h));
+            float sun = pow(max(dot(d, uSunDir), 0.0), 48.0);
+            col += uSunCol * sun * 2.2;
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `
+      });
+      envScene.add(new THREE.Mesh(domeGeo, domeMat));
+
+      const rt = pmrem.fromScene(envScene, 0.035);
+      domeGeo.dispose();
+      domeMat.dispose();
+      pmrem.dispose();
+      return rt.texture;
+    }
+
+    /* =========================================================================
+     * 4. Scene, Renderer, Camera & OrbitControls Setup
+     * ========================================================================= */
+    function showError(msg) {
+      const veil = document.getElementById('loading-veil');
+      const banner = document.getElementById('error-banner');
+      const errText = document.getElementById('error-message');
+      if (veil) veil.classList.add('hidden');
+      if (errText) errText.textContent = msg;
+      if (banner) banner.classList.add('visible');
+    }
+
+    let renderer, scene, camera, controls;
+    try {
+      const container = document.getElementById('canvas-container');
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.06;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0xd2e9f5, 0.0072);
+
+      camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.15, 220);
+      camera.position.set(-8.9, 8.7, 13.9);
+
+      controls = new OrbitControls(camera, renderer.domElement);
+      controls.target.set(0.22, 1.38, 0.12);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.minDistance = 4.2;
+      controls.maxDistance = 30.0;
+      controls.maxPolarAngle = Math.PI * 0.475;
+      controls.minPolarAngle = 0.14;
+      controls.autoRotate = false;
+      controls.autoRotateSpeed = 0.55;
+      controls.update();
+
+      const envSunny = buildEnvironmentMap(renderer, 'sunny');
+      const envSunset = buildEnvironmentMap(renderer, 'sunset');
+      scene.environment = envSunny;
+      scene.environmentIntensity = 0.72;
+
+      /* =====================================================================
+       * 5. Sky Dome with Animated High-Altitude Mountain Clouds
+       * ===================================================================== */
+      const skyUniforms = {
+        uTime: { value: 0 },
+        uTopColor: { value: new THREE.Color(0x2a71c6) },
+        uMidColor: { value: new THREE.Color(0x7ebde9) },
+        uHorizonColor: { value: new THREE.Color(0xdceff8) },
+        uGroundColor: { value: new THREE.Color(0x95b6ba) },
+        uSunDir: { value: new THREE.Vector3(11.0, 15.5, 8.5).normalize() },
+        uSunColor: { value: new THREE.Color(0xfff5dc) },
+        uCloudColor: { value: new THREE.Color(0xffffff) },
+        uCloudShadow: { value: new THREE.Color(0xb8d4e8) }
+      };
+
+      const skyDome = new THREE.Mesh(
+        new THREE.SphereGeometry(95, 48, 32),
+        new THREE.ShaderMaterial({
+          side: THREE.BackSide,
+          depthWrite: false,
+          uniforms: skyUniforms,
+          vertexShader: `
+            varying vec3 vWorldDir;
+            void main() {
+              vWorldDir = normalize(position);
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `,
+          fragmentShader: `
+            uniform float uTime;
+            uniform vec3 uTopColor, uMidColor, uHorizonColor, uGroundColor;
+            uniform vec3 uSunDir, uSunColor, uCloudColor, uCloudShadow;
+            varying vec3 vWorldDir;
+
+            float hash(vec2 p) {
+              return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+            }
+            float noise(vec2 p) {
+              vec2 i = floor(p);
+              vec2 f = fract(p);
+              f = f * f * (3.0 - 2.0 * f);
+              return mix(
+                mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+                mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
+                f.y
+              );
+            }
+            float fbmCloud(vec2 p) {
+              float v = 0.0, a = 0.5;
+              for (int i = 0; i < 4; i++) {
+                v += a * noise(p);
+                p = p * 2.04 + vec2(13.1, 7.7);
+                a *= 0.5;
+              }
+              return v;
+            }
+
+            void main() {
+              vec3 d = normalize(vWorldDir);
+              float h = d.y;
+
+              vec3 sky = mix(uHorizonColor, uMidColor, smoothstep(0.0, 0.32, h));
+              sky = mix(sky, uTopColor, smoothstep(0.24, 0.85, h));
+              sky = mix(uGroundColor, sky, smoothstep(-0.18, 0.02, h));
+
+              // Sun disc and atmospheric Mie scattering glow
+              float sunDot = max(dot(d, normalize(uSunDir)), 0.0);
+              float halo = pow(sunDot, 7.0) * 0.42 + pow(sunDot, 42.0) * 0.65;
+              float disc = smoothstep(0.9985, 0.9996, sunDot) * 1.8;
+              sky += uSunColor * (halo + disc);
+
+              // Soft drifting alpine clouds
+              if (h > 0.03) {
+                vec2 cloudUV = d.xz / (h + 0.16) * 0.62 + vec2(uTime * 0.0085, uTime * 0.0032);
+                float c1 = fbmCloud(cloudUV);
+                float c2 = fbmCloud(cloudUV * 2.1 - vec2(uTime * 0.005, 0.0));
+                float cloudMask = smoothstep(0.49, 0.78, c1 * 0.72 + c2 * 0.28) * smoothstep(0.03, 0.22, h) * (1.0 - smoothstep(0.72, 0.96, h));
+                vec3 cCol = mix(uCloudShadow, uCloudColor, smoothstep(0.45, 0.8, c2) * 0.65 + pow(sunDot, 3.0) * 0.45);
+                sky = mix(sky, cCol, cloudMask * 0.62);
+              }
+
+              gl_FragColor = vec4(sky, 1.0);
+              #include <tonemapping_fragment>
+              #include <colorspace_fragment>
+            }
+          `
+        })
+      );
+      scene.add(skyDome);
+
+      /* =====================================================================
+       * 6. Lighting Rig (Smooth Sunny <-> Sunset Interpolation)
+       * ===================================================================== */
+      const hemiLight = new THREE.HemisphereLight(0x9bd2ff, 0x3b5836, 0.92);
+      scene.add(hemiLight);
+
+      const sunLight = new THREE.DirectionalLight(0xfff6e5, 2.55);
+      sunLight.position.set(11.0, 15.5, 8.5);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.set(2048, 2048);
+      sunLight.shadow.camera.near = 2.0;
+      sunLight.shadow.camera.far = 42.0;
+      const sBound = 9.4;
+      sunLight.shadow.camera.left = -sBound;
+      sunLight.shadow.camera.right = sBound;
+      sunLight.shadow.camera.top = sBound;
+      sunLight.shadow.camera.bottom = -sBound;
+      sunLight.shadow.bias = -0.00045;
+      sunLight.shadow.normalBias = 0.032;
+      scene.add(sunLight);
+
+      const fillLight = new THREE.DirectionalLight(0x88c0e6, 0.58);
+      fillLight.position.set(-10.0, 7.5, -8.0);
+      scene.add(fillLight);
+
+      // Subtle turquoise bounce glow rising from the plunge pool onto the lower granite overhang
+      const poolGlowLight = new THREE.PointLight(0x52e0cf, 1.35, 8.5, 1.6);
+      poolGlowLight.position.set(WF_X, WATER_Y + 0.72, 0.75);
+      scene.add(poolGlowLight);
+
+      /* =====================================================================
+       * 7. Diorama Group: Terrain, Geological Skirts & Walnut Museum Frame
+       * ===================================================================== */
+      const dioramaGroup = new THREE.Group();
+      scene.add(dioramaGroup);
+
+      // Shared dynamic wind & atmosphere uniforms
+      const terrainWindUniforms = {
+        uTime: { value: 0 },
+        uWindTint: { value: new THREE.Color(1.24, 1.28, 0.94) }
+      };
+      const grassWindUniforms = {
+        uTime: { value: 0 }
+      };
+
+      // 7A. High-Resolution Sculpted Terrain Mesh (192 x 192)
+      const terrainSegs = 192;
+      const terrainGeo = new THREE.PlaneGeometry(DIORAMA_SIZE, DIORAMA_SIZE, terrainSegs, terrainSegs);
+      terrainGeo.rotateX(-Math.PI / 2);
+
+      const posAttr = terrainGeo.attributes.position;
+      const meadowAttrArr = new Float32Array(posAttr.count);
+      for (let i = 0; i < posAttr.count; i++) {
+        const vx = posAttr.getX(i);
+        const vz = posAttr.getZ(i);
+        const g = sampleGeology(vx, vz);
+        posAttr.setY(i, g.height);
+        meadowAttrArr[i] = g.meadowMask;
+      }
+      terrainGeo.setAttribute('aMeadow', new THREE.BufferAttribute(meadowAttrArr, 1));
+      terrainGeo.computeVertexNormals();
+
+      const { albedoTex, bumpTex, roughTex } = createTerrainMaps(768);
+      const terrainMat = new THREE.MeshStandardMaterial({
+        map: albedoTex,
+        bumpMap: bumpTex,
+        bumpScale: 0.085,
+        roughnessMap: roughTex,
+        roughness: 1.0,
+        metalness: 0.02
+      });
+      terrainMat.customProgramCacheKey = () => 'tianmashan-terrain-wind-v1';
+      terrainMat.onBeforeCompile = (shader) => {
+        shader.uniforms.uTime = terrainWindUniforms.uTime;
+        shader.uniforms.uWindTint = terrainWindUniforms.uWindTint;
+
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', '#include <common>\nattribute float aMeadow;\nvarying float vMeadow;\nvarying vec3 vWorldPosW;')
+          .replace(
+            '#include <begin_vertex>',
+            '#include <begin_vertex>\nvMeadow = aMeadow;\nvWorldPosW = (modelMatrix * vec4(transformed, 1.0)).xyz;'
+          );
+
+        shader.fragmentShader = shader.fragmentShader
+          .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform vec3 uWindTint;\nvarying float vMeadow;\nvarying vec3 vWorldPosW;')
+          .replace(
+            '#include <color_fragment>',
+            `#include <color_fragment>
+            if (vMeadow > 0.01) {
+              float w1 = sin(vWorldPosW.x * 0.85 + vWorldPosW.z * 0.55 - uTime * 1.9);
+              float w2 = sin(vWorldPosW.x * 1.65 - vWorldPosW.z * 1.15 - uTime * 2.55 + 1.3);
+              float gust = (w1 * 0.65 + w2 * 0.35) * 0.5 + 0.5;
+              diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uWindTint, smoothstep(0.32, 0.94, gust) * vMeadow * 0.34);
+            }`
+          );
+      };
+
+      const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
+      terrainMesh.castShadow = true;
+      terrainMesh.receiveShadow = true;
+      dioramaGroup.add(terrainMesh);
+
+      // 7B. Geological Stratified Cutaway Side Skirts (exact vertex match along perimeter)
+      const strataTex = createStrataSkirtTexture();
+      const skirtMat = new THREE.MeshStandardMaterial({
+        map: strataTex.map,
+        bumpMap: strataTex.bumpMap,
+        bumpScale: 0.055,
+        roughness: 0.88,
+        metalness: 0.02
+      });
+
+      function buildSideSkirt(side) {
+        const segs = terrainSegs;
+        const positions = new Float32Array((segs + 1) * 2 * 3);
+        const uvs = new Float32Array((segs + 1) * 2 * 2);
+        const indices = [];
+
+        for (let i = 0; i <= segs; i++) {
+          const t = i / segs;
+          let x, z;
+          if (side === 'south') { x = -HALF_SIZE + t * DIORAMA_SIZE; z = HALF_SIZE; }
+          else if (side === 'north') { x = HALF_SIZE - t * DIORAMA_SIZE; z = -HALF_SIZE; }
+          else if (side === 'east') { x = HALF_SIZE; z = HALF_SIZE - t * DIORAMA_SIZE; }
+          else { x = -HALF_SIZE; z = -HALF_SIZE + t * DIORAMA_SIZE; }
+
+          const topY = sampleGeology(x, z).height;
+          const vTop = i * 2;
+          const vBot = vTop + 1;
+
+          positions[vTop * 3] = x;
+          positions[vTop * 3 + 1] = topY;
+          positions[vTop * 3 + 2] = z;
+
+          positions[vBot * 3] = x;
+          positions[vBot * 3 + 1] = BASE_BOTTOM_Y;
+          positions[vBot * 3 + 2] = z;
+
+          uvs[vTop * 2] = t * 2.0;
+          uvs[vTop * 2 + 1] = 1.0;
+          uvs[vBot * 2] = t * 2.0;
+          uvs[vBot * 2 + 1] = 0.0;
+
+          if (i < segs) {
+            const a = vTop, b = vBot, c = vTop + 2, d = vBot + 2;
+            indices.push(a, b, c, b, d, c);
+          }
+        }
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+        geo.setIndex(indices);
+        geo.computeVertexNormals();
+        const mesh = new THREE.Mesh(geo, skirtMat);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        return mesh;
+      }
+
+      dioramaGroup.add(
+        buildSideSkirt('south'),
+        buildSideSkirt('north'),
+        buildSideSkirt('east'),
+        buildSideSkirt('west')
+      );
+
+      // 7C. Museum Dark Walnut Border Plinth, Brass Collar & Engraved Nameplate
+      const plinthGroup = new THREE.Group();
+      const walnutTex = createWalnutWoodTexture();
+      const walnutMat = new THREE.MeshPhysicalMaterial({
+        map: walnutTex,
+        roughness: 0.42,
+        metalness: 0.04,
+        clearcoat: 0.28,
+        clearcoatRoughness: 0.36
+      });
+      const brassMat = new THREE.MeshStandardMaterial({
+        color: 0xc9a35f,
+        roughness: 0.3,
+        metalness: 0.86
+      });
+
+      const frameOuter = DIORAMA_SIZE + 0.72;
+      const frameH = 0.56;
+      const frameY = BASE_BOTTOM_Y - 0.14; // [-1.64 .. -1.08], cleanly overlaps skirt bottom -1.22
+
+      // Solid walnut tray base
+      const trayBase = new THREE.Mesh(new THREE.BoxGeometry(frameOuter, frameH, frameOuter), walnutMat);
+      trayBase.position.y = frameY;
+      trayBase.castShadow = true;
+      trayBase.receiveShadow = true;
+      plinthGroup.add(trayBase);
+
+      // Stepped lower bevel molding
+      const lowerStep = new THREE.Mesh(new THREE.BoxGeometry(frameOuter + 0.24, 0.16, frameOuter + 0.24), walnutMat);
+      lowerStep.position.y = frameY - frameH * 0.5 - 0.06;
+      lowerStep.castShadow = true;
+      lowerStep.receiveShadow = true;
+      plinthGroup.add(lowerStep);
+
+      // Raised perimeter walnut lip cradling the geological block
+      const lipThick = 0.34;
+      const lipHeight = 0.24;
+      const lipY = BASE_BOTTOM_Y + 0.16;
+      const lipOffset = HALF_SIZE + lipThick * 0.5 - 0.01;
+      const lipLong = DIORAMA_SIZE + lipThick * 2 - 0.02;
+
+      const lipNSGeo = new THREE.BoxGeometry(lipLong, lipHeight, lipThick);
+      const lipEWGeo = new THREE.BoxGeometry(lipThick, lipHeight, DIORAMA_SIZE);
+      for (const zSign of [-1, 1]) {
+        const m = new THREE.Mesh(lipNSGeo, walnutMat);
+        m.position.set(0, lipY, zSign * lipOffset);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        plinthGroup.add(m);
+      }
+      for (const xSign of [-1, 1]) {
+        const m = new THREE.Mesh(lipEWGeo, walnutMat);
+        m.position.set(xSign * lipOffset, lipY, 0);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        plinthGroup.add(m);
+      }
+
+      // Brushed champagne-brass inlay rim
+      const brassRimThick = 0.05;
+      const brassY = lipY + lipHeight * 0.5 + 0.008;
+      const brassOffset = HALF_SIZE + 0.04;
+      const brassNS = new THREE.BoxGeometry(DIORAMA_SIZE + 0.13, 0.024, brassRimThick);
+      const brassEW = new THREE.BoxGeometry(brassRimThick, 0.024, DIORAMA_SIZE + 0.04);
+      for (const s of [-1, 1]) {
+        const b1 = new THREE.Mesh(brassNS, brassMat);
+        b1.position.set(0, brassY, s * brassOffset);
+        plinthGroup.add(b1);
+        const b2 = new THREE.Mesh(brassEW, brassMat);
+        b2.position.set(s * brassOffset, brassY, 0);
+        plinthGroup.add(b2);
+      }
+
+      // Front brass museum nameplate
+      const plaqueTex = createBrassPlaqueTexture();
+      const plaqueMat = new THREE.MeshStandardMaterial({
+        map: plaqueTex,
+        roughness: 0.34,
+        metalness: 0.72
+      });
+      const plaqueMesh = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.38, 0.04), plaqueMat);
+      plaqueMesh.position.set(0, frameY + 0.02, frameOuter * 0.5 + 0.015);
+      plinthGroup.add(plaqueMesh);
+
+      // Four corner bronze display feet resting cleanly at y = -1.78
+      const footGeo = new THREE.CylinderGeometry(0.24, 0.30, 0.14, 16);
+      const footY = frameY - frameH * 0.5 - 0.14 - 0.06;
+      const footSpan = frameOuter * 0.5 - 0.65;
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          const foot = new THREE.Mesh(footGeo, brassMat);
+          foot.position.set(sx * footSpan, footY, sz * footSpan);
+          foot.castShadow = true;
+          plinthGroup.add(foot);
+        }
+      }
+      dioramaGroup.add(plinthGroup);
+
+      // Soft studio ground shadow catcher directly beneath the four bronze feet
+      const floorY = footY - 0.07;
+      const shadowGround = new THREE.Mesh(
+        new THREE.CircleGeometry(28, 64),
+        new THREE.ShadowMaterial({ opacity: 0.26 })
+      );
+      shadowGround.rotation.x = -Math.PI / 2;
+      shadowGround.position.y = floorY;
+      shadowGround.receiveShadow = true;
+      scene.add(shadowGround);
+
+      /* =====================================================================
+       * 8. Sculpted Faceted Granite Cliff Crags, Wet Boulders & River Pebbles
+       * ===================================================================== */
+      const graniteTex = createGraniteTexture();
+      const dryGraniteMat = new THREE.MeshStandardMaterial({
+        map: graniteTex.map,
+        bumpMap: graniteTex.bumpMap,
+        bumpScale: 0.06,
+        color: 0xc8c0b6,
+        roughness: 0.84,
+        metalness: 0.03
+      });
+      const wetGraniteMat = new THREE.MeshStandardMaterial({
+        map: graniteTex.map,
+        bumpMap: graniteTex.bumpMap,
+        bumpScale: 0.055,
+        color: 0x7d7a74,
+        roughness: 0.28,
+        metalness: 0.06
+      });
+      const mossyRockMat = new THREE.MeshStandardMaterial({
+        map: graniteTex.map,
+        bumpMap: graniteTex.bumpMap,
+        bumpScale: 0.06,
+        color: 0x9aa689,
+        roughness: 0.82,
+        metalness: 0.02
+      });
+
+      function createSculptedRockGeo(seed, sx, sy, sz, detail = 1, angular = 0.28) {
+        const geo = new THREE.IcosahedronGeometry(1.0, detail);
+        const p = geo.attributes.position;
+        const v = new THREE.Vector3();
+        for (let i = 0; i < p.count; i++) {
+          v.fromBufferAttribute(p, i);
+          const n1 = fbm(v.x * 1.9 + seed, v.y * 2.2 - seed * 0.7, 3);
+          const n2 = ridgedFbm(v.z * 2.4 - seed, v.x * 2.4 + seed * 0.5, 2);
+          // Stepped flat top / angular cleavage for authentic granite crag character
+          let scale = 1.0 + (n1 - 0.5) * angular * 2.0 + (n2 - 0.5) * angular;
+          let py = v.y * sy * scale;
+          if (v.y > 0.45) py *= 0.84; // slightly terraced flat top ledges
+          p.setXYZ(i, v.x * sx * scale, py, v.z * sz * scale);
+        }
+        geo.computeVertexNormals();
+        return geo;
+      }
+
+      const rockGroup = new THREE.Group();
+      const rockConfigs = [
+        // Towering granite crags framing waterfall cleft & cliff shoulders
+        { x: 1.08, z: -1.78, sx: 0.92, sy: 1.25, sz: 0.76, ry: 0.4, mat: dryGraniteMat, sink: 0.48 },
+        { x: 0.52, z: -2.45, sx: 1.12, sy: 1.45, sz: 0.96, ry: 1.1, mat: dryGraniteMat, sink: 0.55 },
+        { x: 1.38, z: -2.95, sx: 0.88, sy: 1.05, sz: 0.85, ry: 2.0, mat: dryGraniteMat, sink: 0.46 },
+        { x: 3.15, z: -1.68, sx: 0.98, sy: 1.28, sz: 0.82, ry: -0.6, mat: dryGraniteMat, sink: 0.48 },
+        { x: 3.98, z: -2.28, sx: 1.28, sy: 1.62, sz: 1.08, ry: 0.7, mat: dryGraniteMat, sink: 0.62 },
+        { x: 4.82, z: -3.55, sx: 1.38, sy: 1.85, sz: 1.22, ry: 1.8, mat: dryGraniteMat, sink: 0.72 },
+        { x: 4.25, z: -4.62, sx: 1.25, sy: 1.65, sz: 1.15, ry: 2.6, mat: dryGraniteMat, sink: 0.66 },
+        { x: 1.65, z: -4.72, sx: 1.18, sy: 1.38, sz: 0.98, ry: 0.3, mat: dryGraniteMat, sink: 0.62 },
+        { x: 4.88, z: -0.78, sx: 1.15, sy: 1.42, sz: 1.02, ry: -1.2, mat: dryGraniteMat, sink: 0.55 },
+        { x: 5.12, z: 0.75, sx: 0.95, sy: 1.08, sz: 0.95, ry: 0.9, mat: dryGraniteMat, sink: 0.48 },
+        { x: 4.78, z: 2.35, sx: 0.82, sy: 0.72, sz: 0.85, ry: 1.5, mat: mossyRockMat, sink: 0.36 },
+        // Mid-cliff wet shelf jutting next to secondary split stream
+        { x: 2.86, z: -0.92, sx: 0.44, sy: 0.34, sz: 0.46, ry: 0.35, mat: wetGraniteMat, sink: 0.0, exactY: 2.16 },
+        { x: 1.36, z: -1.02, sx: 0.56, sy: 0.58, sz: 0.48, ry: -0.4, mat: wetGraniteMat, sink: 0.15, exactY: 2.45 },
+        // Wet granite boulders cradling the waterfall plunge & pool edge
+        { x: 1.16, z: -0.25, sx: 0.62, sy: 0.54, sz: 0.52, ry: 0.8, mat: wetGraniteMat, sink: 0.16, exactY: 0.72 },
+        { x: 3.36, z: -0.18, sx: 0.68, sy: 0.62, sz: 0.56, ry: 2.2, mat: wetGraniteMat, sink: 0.14, exactY: 0.84 },
+        { x: 3.85, z: 0.62, sx: 0.58, sy: 0.44, sz: 0.52, ry: 1.4, mat: wetGraniteMat, sink: 0.18, exactY: 0.76 },
+        { x: 0.32, z: 0.25, sx: 0.54, sy: 0.38, sz: 0.46, ry: 0.5, mat: wetGraniteMat, sink: 0.16, exactY: 0.76 },
+        { x: 3.92, z: 2.45, sx: 0.52, sy: 0.36, sz: 0.46, ry: -0.9, mat: wetGraniteMat, sink: 0.18 },
+        { x: 0.12, z: 2.68, sx: 0.46, sy: 0.28, sz: 0.42, ry: 1.1, mat: mossyRockMat, sink: 0.14 },
+        { x: 1.35, z: 3.72, sx: 0.44, sy: 0.26, sz: 0.38, ry: 2.5, mat: wetGraniteMat, sink: 0.14 },
+        { x: 2.95, z: 3.65, sx: 0.48, sy: 0.28, sz: 0.40, ry: 0.2, mat: mossyRockMat, sink: 0.15 },
+        // Mossy alpine erratic rocks nestled on emerald meadow slopes
+        { x: -1.45, z: 0.45, sx: 0.46, sy: 0.28, sz: 0.38, ry: 0.7, mat: mossyRockMat, sink: 0.16 },
+        { x: -3.25, z: -1.35, sx: 0.58, sy: 0.34, sz: 0.48, ry: 1.9, mat: mossyRockMat, sink: 0.22 },
+        { x: -4.45, z: 1.85, sx: 0.48, sy: 0.28, sz: 0.42, ry: 2.8, mat: mossyRockMat, sink: 0.16 },
+        { x: -2.15, z: 3.85, sx: 0.42, sy: 0.24, sz: 0.36, ry: 0.4, mat: mossyRockMat, sink: 0.14 },
+        { x: -0.85, z: -3.35, sx: 0.66, sy: 0.45, sz: 0.55, ry: 1.2, mat: mossyRockMat, sink: 0.28 }
+      ];
+
+      rockConfigs.forEach((rc, idx) => {
+        const geo = createSculptedRockGeo(idx * 3.7 + 1.3, rc.sx, rc.sy, rc.sz, 1, 0.26);
+        const mesh = new THREE.Mesh(geo, rc.mat);
+        const gy = rc.exactY !== undefined ? rc.exactY : sampleGeology(rc.x, rc.z).height + rc.sy * 0.35 - rc.sink;
+        mesh.position.set(rc.x, gy, rc.z);
+        mesh.rotation.set((idx % 3 - 1) * 0.1, rc.ry, ((idx + 1) % 3 - 1) * 0.08);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        rockGroup.add(mesh);
+      });
+      dioramaGroup.add(rockGroup);
+
+      // Underwater smooth riverbed pebbles visible through crystal-clear emerald water
+      const randPebble = seededRandom(4217);
+      const pebbleGeo = new THREE.IcosahedronGeometry(0.11, 1);
+      pebbleGeo.scale(1.25, 0.52, 0.95);
+      const pebbleMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.38,
+        metalness: 0.04
+      });
+      const pebblePositions = [];
+      for (let attempt = 0; attempt < 900 && pebblePositions.length < 220; attempt++) {
+        const px = -0.3 + randPebble() * 4.9;
+        const pz = -0.5 + randPebble() * 4.8;
+        const g = sampleGeology(px, pz);
+        if (g.waterDepth > 0.05 && g.waterDepth < 0.95) {
+          pebblePositions.push({ x: px, y: g.height + 0.015, z: pz, depth: g.waterDepth });
+        }
+      }
+      const pebbleInst = new THREE.InstancedMesh(pebbleGeo, pebbleMat, pebblePositions.length);
+      const dummy = new THREE.Object3D();
+      const tmpColor = new THREE.Color();
+      pebblePositions.forEach((p, i) => {
+        const s = 0.55 + randPebble() * 1.45;
+        dummy.position.set(p.x, p.y, p.z);
+        dummy.rotation.set(randPebble() * 0.4, randPebble() * Math.PI * 2, randPebble() * 0.4);
+        dummy.scale.set(s * (0.85 + randPebble() * 0.4), s * 0.75, s * (0.85 + randPebble() * 0.4));
+        dummy.updateMatrix();
+        pebbleInst.setMatrixAt(i, dummy.matrix);
+
+        // Warm river slate / jade-tinted pebble tones
+        const tone = 0.36 + randPebble() * 0.28;
+        tmpColor.setRGB(tone * 0.92, tone * 0.98, tone * 0.88);
+        pebbleInst.setColorAt(i, tmpColor);
+      });
+      pebbleInst.receiveShadow = true;
+      dioramaGroup.add(pebbleInst);
+
+      /* =====================================================================
+       * 9. Lush Wind-Swaying Highland Grass Tufts, Alpine Shrubs & Wildflowers
+       * ===================================================================== */
+      // 9A. Multi-blade arched grass tuft geometry (5 crossed tapered blades per instance)
+      function createGrassTuftGeometry() {
+        const bladeCount = 5;
+        const segs = 3;
+        const positions = [];
+        const colors = [];
+        const indices = [];
+        let vOffset = 0;
+
+        for (let b = 0; b < bladeCount; b++) {
+          const angle = (b / bladeCount) * Math.PI * 2 + (b % 2) * 0.35;
+          const cosA = Math.cos(angle);
+          const sinA = Math.sin(angle);
+          const ox = cosA * 0.028;
+          const oz = sinA * 0.028;
+          const lean = 0.065 + (b % 3) * 0.022;
+          const height = 0.22 + (b % 3) * 0.045;
+          const baseW = 0.028;
+
+          for (let s = 0; s <= segs; s++) {
+            const t = s / segs;
+            const w = baseW * (1.0 - t * 0.92);
+            const y = height * t;
+            const curve = lean * t * t;
+            const cx = ox + cosA * curve;
+            const cz = oz + sinA * curve;
+            // Perpendicular width vector
+            const px = -sinA * w;
+            const pz = cosA * w;
+
+            // Root darker olive -> tip bright sunlit tender green
+            const cr = lerp(0.32, 0.72, t);
+            const cg = lerp(0.56, 0.96, t);
+            const cb = lerp(0.24, 0.38, t);
+
+            positions.push(cx - px, y, cz - pz, cx + px, y, cz + pz);
+            colors.push(cr, cg, cb, cr, cg, cb);
+
+            if (s < segs) {
+              const r0 = vOffset + s * 2;
+              const r1 = r0 + 2;
+              indices.push(r0, r0 + 1, r1, r0 + 1, r1 + 1, r1);
+            }
+          }
+          vOffset += (segs + 1) * 2;
+        }
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+        geo.setIndex(indices);
+        geo.computeVertexNormals();
+        return geo;
+      }
+
+      const randGrass = seededRandom(8891);
+      const grassPlacements = [];
+      for (let attempt = 0; attempt < 11500 && grassPlacements.length < 4000; attempt++) {
+        const gx = -HALF_SIZE + 0.18 + randGrass() * (DIORAMA_SIZE - 0.36);
+        const gz = -HALF_SIZE + 0.18 + randGrass() * (DIORAMA_SIZE - 0.36);
+        const geo = sampleGeology(gx, gz);
+        if (geo.meadowMask < 0.36 || geo.waterDepth > 0.0 || geo.pathMask > 0.25) continue;
+        const { slope, normal } = computeTerrainSlope(gx, gz);
+        if (slope > 0.92) continue;
+        grassPlacements.push({ x: gx, y: geo.height - 0.018, z: gz, normal, meadow: geo.meadowMask });
+      }
+
+      const grassGeo = createGrassTuftGeometry();
+      const grassMat = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.82,
+        metalness: 0.0,
+        side: THREE.DoubleSide
+      });
+      grassMat.customProgramCacheKey = () => 'tianmashan-grass-sway-v1';
+      grassMat.onBeforeCompile = (shader) => {
+        shader.uniforms.uTime = grassWindUniforms.uTime;
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', '#include <common>\nuniform float uTime;')
+          .replace(
+            '#include <begin_vertex>',
+            `#include <begin_vertex>
+            #ifdef USE_INSTANCING
+              vec4 instWorld = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+              float tip = clamp(position.y / 0.28, 0.0, 1.0);
+              float bend = tip * tip;
+              float phase = instWorld.x * 0.85 + instWorld.z * 0.55 - uTime * 1.9;
+              float gust = sin(phase) * 0.68 + sin(phase * 1.85 + instWorld.z * 1.15) * 0.32;
+              transformed.x += (0.042 + gust * 0.056) * bend;
+              transformed.z += (0.022 + gust * 0.032) * bend;
+              transformed.y -= abs(gust) * 0.014 * bend;
+            #endif`
+          );
+      };
+
+      const grassInst = new THREE.InstancedMesh(grassGeo, grassMat, grassPlacements.length);
+      const upVec = new THREE.Vector3(0, 1, 0);
+      const tmpQuat = new THREE.Quaternion();
+      const rotYQuat = new THREE.Quaternion();
+
+      grassPlacements.forEach((gp, i) => {
+        const s = 0.72 + randGrass() * 0.78;
+        dummy.position.set(gp.x, gp.y, gp.z);
+        tmpQuat.setFromUnitVectors(upVec, gp.normal.clone().lerp(upVec, 0.55).normalize());
+        rotYQuat.setFromAxisAngle(upVec, randGrass() * Math.PI * 2);
+        dummy.quaternion.copy(tmpQuat).multiply(rotYQuat);
+        dummy.scale.set(s, s * (0.85 + randGrass() * 0.45), s);
+        dummy.updateMatrix();
+        grassInst.setMatrixAt(i, dummy.matrix);
+
+        // Layered emerald & sunlit golden-olive meadow hue variations
+        const hWave = fbm(gp.x * 0.45 + 3.0, gp.z * 0.45 - 1.5, 2);
+        tmpColor.setHSL(
+          lerp(0.24, 0.33, hWave) + (randGrass() - 0.5) * 0.03,
+          0.52 + randGrass() * 0.16,
+          0.42 + hWave * 0.12 + (randGrass() - 0.5) * 0.06
+        );
+        grassInst.setColorAt(i, tmpColor);
+      });
+      grassInst.receiveShadow = true;
+      dioramaGroup.add(grassInst);
+
+      // 9B. Multi-Lobe Alpine Shrubs (小灌木) + Cliffside Dwarf Pines
+      const randShrub = seededRandom(5513);
+      const shrubLobeGeo = createSculptedRockGeo(9.2, 1.0, 0.76, 1.0, 1, 0.22);
+      const shrubFoliageMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.86,
+        metalness: 0.01
+      });
+      const twigGeo = new THREE.CylinderGeometry(0.014, 0.026, 0.18, 5);
+      const twigMat = new THREE.MeshStandardMaterial({ color: 0x523b2a, roughness: 0.92 });
+
+      const shrubCenters = [];
+      // Meadow alpine shrubs
+      for (let attempt = 0; attempt < 950 && shrubCenters.length < 56; attempt++) {
+        const sx = -HALF_SIZE + 0.45 + randShrub() * (DIORAMA_SIZE - 0.9);
+        const sz = -HALF_SIZE + 0.45 + randShrub() * (DIORAMA_SIZE - 0.9);
+        const g = sampleGeology(sx, sz);
+        if (g.waterDepth > 0.0 || g.pathMask > 0.12) continue;
+        const { slope } = computeTerrainSlope(sx, sz);
+        // Allow most on meadow slopes, plus a few clinging on upper granite cliff shelves!
+        const onMeadow = g.meadowMask > 0.48 && slope < 0.72;
+        const onCliffLedge = g.graniteMask > 0.55 && g.height > 3.55 && slope < 0.65 && Math.abs(sx - WF_X) > 0.95;
+        if (!onMeadow && !onCliffLedge) continue;
+
+        let tooClose = false;
+        for (const sc of shrubCenters) {
+          if (Math.hypot(sc.x - sx, sc.z - sz) < 0.52) { tooClose = true; break; }
+        }
+        if (tooClose) continue;
+        shrubCenters.push({ x: sx, y: g.height, z: sz, scale: onCliffLedge ? 0.85 : (0.72 + randShrub() * 0.65), isCliff: onCliffLedge });
+      }
+
+      // Build multi-lobe organic bushes (4 foliage lobes + 2 woody stems per shrub)
+      const lobesPerShrub = 4;
+      const shrubFoliageInst = new THREE.InstancedMesh(shrubLobeGeo, shrubFoliageMat, shrubCenters.length * lobesPerShrub);
+      const shrubTwigInst = new THREE.InstancedMesh(twigGeo, twigMat, shrubCenters.length * 2);
+      let lobeIdx = 0;
+      let twigIdx = 0;
+
+      shrubCenters.forEach((sc) => {
+        const baseR = 0.19 * sc.scale;
+        const hueBase = sc.isCliff ? 0.36 : lerp(0.27, 0.36, randShrub());
+        const satBase = sc.isCliff ? 0.44 : 0.50;
+
+        for (let t = 0; t < 2; t++) {
+          const ang = randShrub() * Math.PI * 2;
+          dummy.position.set(sc.x + Math.cos(ang) * baseR * 0.28, sc.y + 0.05 * sc.scale, sc.z + Math.sin(ang) * baseR * 0.28);
+          dummy.rotation.set((randShrub() - 0.5) * 0.5, ang, (randShrub() - 0.5) * 0.5);
+          dummy.scale.setScalar(sc.scale);
+          dummy.updateMatrix();
+          shrubTwigInst.setMatrixAt(twigIdx++, dummy.matrix);
+        }
+
+        for (let l = 0; l < lobesPerShrub; l++) {
+          const isCrown = l === 0;
+          const ang = (l / (lobesPerShrub - 1)) * Math.PI * 2 + randShrub() * 0.8;
+          const rad = isCrown ? 0.0 : baseR * (0.62 + randShrub() * 0.34);
+          const ls = baseR * (isCrown ? 1.05 : 0.72 + randShrub() * 0.32);
+          dummy.position.set(
+            sc.x + Math.cos(ang) * rad,
+            sc.y + (isCrown ? ls * 0.78 : ls * 0.56),
+            sc.z + Math.sin(ang) * rad
+          );
+          dummy.rotation.set(randShrub() * 0.4, randShrub() * Math.PI * 2, randShrub() * 0.4);
+          dummy.scale.set(ls * 1.12, ls * 0.86, ls * 1.05);
+          dummy.updateMatrix();
+          shrubFoliageInst.setMatrixAt(lobeIdx, dummy.matrix);
+
+          tmpColor.setHSL(
+            hueBase + (randShrub() - 0.5) * 0.035,
+            satBase + randShrub() * 0.12,
+            (isCrown ? 0.28 : 0.22) + randShrub() * 0.08
+          );
+          shrubFoliageInst.setColorAt(lobeIdx, tmpColor);
+          lobeIdx++;
+        }
+      });
+      shrubFoliageInst.castShadow = true;
+      shrubFoliageInst.receiveShadow = true;
+      dioramaGroup.add(shrubTwigInst, shrubFoliageInst);
+
+      // 9C. Delicate Alpine Wildflowers nestled along sunny meadow slopes
+      const randFlower = seededRandom(7731);
+      const flowerGeo = new THREE.IcosahedronGeometry(0.036, 0);
+      const flowerMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.65 });
+      const flowerPts = [];
+      for (let attempt = 0; attempt < 1500 && flowerPts.length < 220; attempt++) {
+        const fx = -HALF_SIZE + 0.4 + randFlower() * (HALF_SIZE + 0.6);
+        const fz = -HALF_SIZE + 0.5 + randFlower() * (DIORAMA_SIZE - 1.0);
+        const g = sampleGeology(fx, fz);
+        if (g.meadowMask > 0.62 && g.pathMask < 0.15 && g.waterDepth <= 0.0) {
+          flowerPts.push({ x: fx, y: g.height + 0.14 + randFlower() * 0.06, z: fz });
+        }
+      }
+      const flowerInst = new THREE.InstancedMesh(flowerGeo, flowerMat, flowerPts.length);
+      const flowerPalette = [0xfff5d4, 0xffe07d, 0xf6d8ff, 0xfff8f0];
+      flowerPts.forEach((fp, i) => {
+        const s = 0.7 + randFlower() * 0.75;
+        dummy.position.set(fp.x, fp.y, fp.z);
+        dummy.rotation.set(randFlower(), randFlower(), randFlower());
+        dummy.scale.set(s, s * 0.65, s);
+        dummy.updateMatrix();
+        flowerInst.setMatrixAt(i, dummy.matrix);
+        tmpColor.setHex(flowerPalette[i % flowerPalette.length]);
+        flowerInst.setColorAt(i, tmpColor);
+      });
+      dioramaGroup.add(flowerInst);
+
+      // 9D. Miniature Wind-Sculpted Alpine Cliff Pines (悬崖劲松) on Upper Granite Crags
+      function createCliffPine(scale = 1.0, seed = 1.0) {
+        const g = new THREE.Group();
+        const barkMat = new THREE.MeshStandardMaterial({ color: 0x4c3728, roughness: 0.92 });
+        const needleMat = new THREE.MeshStandardMaterial({ color: 0x265436, roughness: 0.84 });
+        const needleTipMat = new THREE.MeshStandardMaterial({ color: 0x386e42, roughness: 0.82 });
+
+        // Curved gnarled trunk using TubeGeometry
+        const curve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0, 0, 0),
+          new THREE.Vector3(0.08 * seed, 0.24, 0.05),
+          new THREE.Vector3(-0.04 * seed, 0.48, 0.14),
+          new THREE.Vector3(-0.18 * seed, 0.68, 0.26)
+        ]);
+        const trunk = new THREE.Mesh(new THREE.TubeGeometry(curve, 10, 0.036, 7, false), barkMat);
+        trunk.castShadow = true;
+        g.add(trunk);
+
+        // Layered windswept pine foliage pads
+        const pads = [
+          { x: -0.18 * seed, y: 0.71, z: 0.26, rx: 0.34, ry: 0.11, rz: 0.28, mat: needleTipMat },
+          { x: 0.06 * seed, y: 0.56, z: 0.06, rx: 0.26, ry: 0.09, rz: 0.24, mat: needleMat },
+          { x: -0.06 * seed, y: 0.44, z: 0.22, rx: 0.24, ry: 0.09, rz: 0.21, mat: needleMat },
+          { x: -0.28 * seed, y: 0.62, z: 0.34, rx: 0.22, ry: 0.08, rz: 0.19, mat: needleTipMat }
+        ];
+        const padBaseGeo = createSculptedRockGeo(17.3 + seed, 1.0, 0.46, 1.0, 1, 0.20);
+        pads.forEach((pd) => {
+          const pad = new THREE.Mesh(padBaseGeo, pd.mat);
+          pad.position.set(pd.x, pd.y, pd.z);
+          pad.scale.set(pd.rx, pd.ry * 1.65, pd.rz);
+          pad.castShadow = true;
+          pad.receiveShadow = true;
+          g.add(pad);
+        });
+        g.scale.setScalar(scale);
+        return g;
+      }
+
+      const cliffPineSpecs = [
+        { x: 4.32, z: -3.45, scale: 1.08, ry: -0.5, seed: 1.0 },
+        { x: 0.82, z: -3.28, scale: 0.92, ry: 0.65, seed: -1.0 },
+        { x: 4.92, z: -1.35, scale: 0.85, ry: -1.1, seed: 0.85 },
+        { x: 3.48, z: -4.85, scale: 0.96, ry: 0.25, seed: -0.9 }
+      ];
+      cliffPineSpecs.forEach((cp) => {
+        const pine = createCliffPine(cp.scale, cp.seed);
+        const gy = sampleGeology(cp.x, cp.z).height;
+        pine.position.set(cp.x, gy - 0.04, cp.z);
+        pine.rotation.y = cp.ry;
+        dioramaGroup.add(pine);
+      });
+
+      /* =====================================================================
+       * 10. Upper Mountain Stream & Dynamic Silver Waterfall Curtain (GLSL)
+       * ===================================================================== */
+      const waterSharedUniforms = {
+        uTime: { value: 0 },
+        uFlowPhase: { value: 0 },
+        uFlowSpeed: { value: 1.0 },
+        uSunDir: { value: new THREE.Vector3(11.0, 15.5, 8.5).normalize() },
+        uSunColor: { value: new THREE.Color(0xfff5dc) },
+        uSkyZenith: { value: new THREE.Color(0x3b86d6) },
+        uSkyHorizon: { value: new THREE.Color(0xdcf0fa) },
+        uPoolShallow: { value: new THREE.Color(0x4fd5c2) },
+        uPoolDeep: { value: new THREE.Color(0x0b6360) },
+        uFoamTint: { value: new THREE.Color(0xf6fdff) }
+      };
+
+      // 10A. Upper Mountain Brook Ribbon feeding the cliff notch
+      function createUpperStreamMesh() {
+        const segsZ = 48;
+        const segsX = 8;
+        const positions = [];
+        const uvs = [];
+        const indices = [];
+
+        for (let iz = 0; iz <= segsZ; iz++) {
+          const vz = iz / segsZ;
+          const z = lerp(-5.78, WF_TOP_Z + 0.04, vz);
+          const cx = upperStreamCenterX(z);
+          const halfW = lerp(0.32, 0.45, vz);
+          for (let ix = 0; ix <= segsX; ix++) {
+            const ux = ix / segsX;
+            const x = cx + (ux - 0.5) * 2.0 * halfW;
+            const gy = sampleGeology(x, z).height;
+            const edgeLift = Math.sin(ux * Math.PI);
+            positions.push(x, gy + 0.045 + edgeLift * 0.025, z);
+            uvs.push(ux, vz);
+          }
+        }
+        for (let iz = 0; iz < segsZ; iz++) {
+          for (let ix = 0; ix < segsX; ix++) {
+            const a = iz * (segsX + 1) + ix;
+            const b = a + 1;
+            const c = a + (segsX + 1);
+            const d = c + 1;
+            indices.push(a, c, b, b, c, d);
+          }
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+        geo.setIndex(indices);
+        geo.computeVertexNormals();
+
+        const mat = new THREE.ShaderMaterial({
+          transparent: true,
+          depthWrite: false,
+          uniforms: {
+            uFlowPhase: waterSharedUniforms.uFlowPhase,
+            uFoamTint: waterSharedUniforms.uFoamTint,
+            uPoolShallow: waterSharedUniforms.uPoolShallow
+          },
+          vertexShader: `
+            varying vec2 vUv;
+            void main() {
+              vUv = uv;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `,
+          fragmentShader: `
+            uniform float uFlowPhase;
+            uniform vec3 uFoamTint, uPoolShallow;
+            varying vec2 vUv;
+            float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+            float noise(vec2 p) {
+              vec2 i = floor(p), f = fract(p);
+              f = f * f * (3.0 - 2.0 * f);
+              return mix(mix(hash(i), hash(i+vec2(1.0,0.0)), f.x), mix(hash(i+vec2(0.0,1.0)), hash(i+vec2(1.0,1.0)), f.x), f.y);
+            }
+            void main() {
+              float edge = smoothstep(0.0, 0.24, vUv.x) * smoothstep(1.0, 0.76, vUv.x);
+              float s1 = noise(vec2(vUv.x * 7.0, vUv.y * 12.0 - uFlowPhase * 2.2));
+              float s2 = noise(vec2(vUv.x * 14.0 + 2.3, vUv.y * 22.0 - uFlowPhase * 3.6));
+              float foam = smoothstep(0.52, 0.88, s1 * 0.55 + s2 * 0.45) + smoothstep(0.84, 1.0, vUv.y) * 0.55;
+              vec3 col = mix(uPoolShallow * 0.85, uFoamTint, clamp(foam, 0.0, 1.0));
+              float alpha = edge * (0.68 + clamp(foam, 0.0, 1.0) * 0.28) * smoothstep(0.0, 0.08, vUv.y);
+              gl_FragColor = vec4(col, alpha);
+              #include <tonemapping_fragment>
+              #include <colorspace_fragment>
+            }
+          `
+        });
+        return new THREE.Mesh(geo, mat);
+      }
+      dioramaGroup.add(createUpperStreamMesh());
+
+      // 10B. Parabolic Cascading Silver Waterfall Ribbons (Main Curtain + Split Side Veil)
+      function buildWaterfallRibbonGeo({ centerX, topZ, topY, plungeZ, bottomY, topW, botW, segsU = 22, segsV = 40, bendOffset = 0 }) {
+        const positions = [];
+        const uvs = [];
+        const indices = [];
+
+        for (let iv = 0; iv <= segsV; iv++) {
+          const v = iv / segsV; // 0 = crest, 1 = plunge pool
+          // True parabolic free-fall arc with subtle smooth lip rollover
+          const z = lerp(topZ, plungeZ, Math.pow(v, 0.86));
+          const y = lerp(topY, bottomY, Math.pow(v, 1.62));
+          const halfW = lerp(topW, botW, Math.pow(v, 0.75)) * 0.5;
+          const swayX = Math.sin(v * Math.PI * 1.1) * bendOffset;
+
+          for (let iu = 0; iu <= segsU; iu++) {
+            const u = iu / segsU;
+            const normU = (u - 0.5) * 2.0;
+            const x = centerX + swayX + normU * halfW;
+            // Subtle volumetric forward bulge in center of the water column
+            const bulge = Math.cos(normU * Math.PI * 0.5) * (0.09 + 0.05 * Math.sin(v * Math.PI));
+            positions.push(x, y, z + bulge);
+            uvs.push(u, v);
+          }
+        }
+        for (let iv = 0; iv < segsV; iv++) {
+          for (let iu = 0; iu < segsU; iu++) {
+            const a = iv * (segsU + 1) + iu;
+            const b = a + 1;
+            const c = a + (segsU + 1);
+            const d = c + 1;
+            indices.push(a, c, b, b, c, d);
+          }
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+        geo.setIndex(indices);
+        geo.computeVertexNormals();
+        return geo;
+      }
+
+      const waterfallMat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        uniforms: {
+          uFlowPhase: waterSharedUniforms.uFlowPhase,
+          uFlowSpeed: waterSharedUniforms.uFlowSpeed,
+          uFoamTint: waterSharedUniforms.uFoamTint,
+          uPoolShallow: waterSharedUniforms.uPoolShallow,
+          uSunColor: waterSharedUniforms.uSunColor
+        },
+        vertexShader: `
+          uniform float uFlowPhase;
+          varying vec2 vUv;
+          varying vec3 vNormalW;
+          void main() {
+            vUv = uv;
+            vec3 p = position;
+            // Subtle live pulsation of the falling water sheet
+            float wave = sin(uv.y * 14.0 - uFlowPhase * 4.5 + uv.x * 7.0) * 0.024 * sin(uv.y * 3.14159);
+            p.z += wave;
+            vNormalW = normalize(mat3(modelMatrix) * normal);
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float uFlowPhase, uFlowSpeed;
+          uniform vec3 uFoamTint, uPoolShallow, uSunColor;
+          varying vec2 vUv;
+          varying vec3 vNormalW;
+
+          float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+          float noise(vec2 p) {
+            vec2 i = floor(p), f = fract(p);
+            f = f * f * (3.0 - 2.0 * f);
+            return mix(mix(hash(i), hash(i+vec2(1.0,0.0)), f.x), mix(hash(i+vec2(0.0,1.0)), hash(i+vec2(1.0,1.0)), f.x), f.y);
+          }
+          float fbmW(vec2 p) {
+            float v = 0.0, a = 0.5;
+            for (int i = 0; i < 4; i++) {
+              v += a * noise(p);
+              p = p * vec2(1.9, 2.15) + vec2(4.2, 9.1);
+              a *= 0.5;
+            }
+            return v;
+          }
+
+          void main() {
+            // Accelerating gravitational stretch as water drops
+            float vStretch = pow(vUv.y, 1.18) * 5.2;
+            float s1 = fbmW(vec2(vUv.x * 9.5, vStretch - uFlowPhase * 3.2));
+            float s2 = fbmW(vec2(vUv.x * 19.0 + 3.1, vStretch * 1.65 - uFlowPhase * 5.1));
+            float streaks = smoothstep(0.28, 0.84, s1 * 0.56 + s2 * 0.44);
+
+            // Bright silver-white froth at crest rollover & plunge base
+            float crestFoam = smoothstep(0.16, 0.0, vUv.y) * 0.72;
+            float baseFoam = smoothstep(0.76, 1.0, vUv.y) * 0.85;
+            float speedBoost = clamp((uFlowSpeed - 0.2) * 0.16, 0.0, 0.28);
+
+            // Feathered organic edges dissolve cleanly into spray
+            float edgeNoise = (s1 - 0.5) * 0.22;
+            float sideMask = smoothstep(0.02, 0.20, vUv.x + edgeNoise) * smoothstep(0.98, 0.80, vUv.x + edgeNoise);
+            float topMask = smoothstep(0.0, 0.04, vUv.y);
+            float botMask = smoothstep(1.0, 0.92, vUv.y);
+
+            vec3 aquaCore = mix(uPoolShallow * 0.92, uFoamTint, 0.52);
+            float whiteMix = clamp(streaks * 0.88 + crestFoam + baseFoam + speedBoost, 0.0, 1.0);
+            vec3 col = mix(aquaCore, uFoamTint * 1.05, whiteMix);
+            // Delicate sunlight sheen across the curved silver sheet
+            col += uSunColor * (0.14 * streaks + 0.12 * crestFoam);
+
+            float alpha = sideMask * topMask * botMask * clamp(0.46 + whiteMix * 0.50, 0.0, 0.96);
+            if (alpha < 0.02) discard;
+
+            gl_FragColor = vec4(col, alpha);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }
+        `
+      });
+
+      const mainWaterfall = new THREE.Mesh(
+        buildWaterfallRibbonGeo({
+          centerX: WF_X,
+          topZ: WF_TOP_Z,
+          topY: WF_TOP_Y,
+          plungeZ: WF_PLUNGE_Z,
+          bottomY: WATER_Y - 0.14,
+          topW: 0.82,
+          botW: 1.24
+        }),
+        waterfallMat
+      );
+      mainWaterfall.renderOrder = 3;
+      dioramaGroup.add(mainWaterfall);
+
+      // Subtle inner sheer mist curtain slightly behind main waterfall for layered thickness
+      const innerWaterfall = new THREE.Mesh(
+        buildWaterfallRibbonGeo({
+          centerX: WF_X + 0.04,
+          topZ: WF_TOP_Z - 0.08,
+          topY: WF_TOP_Y - 0.05,
+          plungeZ: WF_PLUNGE_Z - 0.14,
+          bottomY: WATER_Y - 0.12,
+          topW: 0.64,
+          botW: 0.96
+        }),
+        waterfallMat
+      );
+      innerWaterfall.renderOrder = 2;
+      dioramaGroup.add(innerWaterfall);
+
+      // Secondary delicate split cascade glancing past the eastern wet granite ledge
+      const sideWaterfall = new THREE.Mesh(
+        buildWaterfallRibbonGeo({
+          centerX: WF_SIDE_X,
+          topZ: WF_TOP_Z + 0.12,
+          topY: WF_TOP_Y - 0.24,
+          plungeZ: WF_SIDE_PLUNGE_Z,
+          bottomY: WATER_Y - 0.12,
+          topW: 0.24,
+          botW: 0.44,
+          segsU: 12,
+          segsV: 28,
+          bendOffset: 0.08
+        }),
+        waterfallMat
+      );
+      sideWaterfall.renderOrder = 3;
+      dioramaGroup.add(sideWaterfall);
+
+      /* =====================================================================
+       * 11. Reflective Translucent Emerald Plunge Pool Surface & Foam Ring
+       * ===================================================================== */
+      const poolW = 5.6;
+      const poolD = 5.6;
+      const poolCenterX = 2.02;
+      const poolCenterZ = 1.62;
+      const poolGeo = new THREE.PlaneGeometry(poolW, poolD, 96, 96);
+      poolGeo.rotateX(-Math.PI / 2);
+
+      const pPos = poolGeo.attributes.position;
+      const depthArr = new Float32Array(pPos.count);
+      for (let i = 0; i < pPos.count; i++) {
+        const wx = pPos.getX(i) + poolCenterX;
+        const wz = pPos.getZ(i) + poolCenterZ;
+        const g = sampleGeology(wx, wz);
+        depthArr[i] = Math.max(0.0, WATER_Y - g.height);
+      }
+      poolGeo.setAttribute('aDepth', new THREE.BufferAttribute(depthArr, 1));
+
+      const poolMat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        uniforms: {
+          uTime: waterSharedUniforms.uTime,
+          uFlowPhase: waterSharedUniforms.uFlowPhase,
+          uFlowSpeed: waterSharedUniforms.uFlowSpeed,
+          uSunDir: waterSharedUniforms.uSunDir,
+          uSunColor: waterSharedUniforms.uSunColor,
+          uSkyZenith: waterSharedUniforms.uSkyZenith,
+          uSkyHorizon: waterSharedUniforms.uSkyHorizon,
+          uPoolShallow: waterSharedUniforms.uPoolShallow,
+          uPoolDeep: waterSharedUniforms.uPoolDeep,
+          uFoamTint: waterSharedUniforms.uFoamTint,
+          uPlungeA: { value: new THREE.Vector2(WF_X, WF_PLUNGE_Z) },
+          uPlungeB: { value: new THREE.Vector2(WF_SIDE_X, WF_SIDE_PLUNGE_Z) }
+        },
+        vertexShader: `
+          attribute float aDepth;
+          uniform float uTime, uFlowPhase, uFlowSpeed;
+          uniform vec2 uPlungeA;
+          varying float vDepth;
+          varying vec3 vWorldPos;
+          void main() {
+            vDepth = aDepth;
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            float d = length(wp.xz - uPlungeA);
+            float ripple = sin(d * 10.5 - uFlowPhase * 6.2) * exp(-d * 0.55) * 0.018 * clamp(uFlowSpeed, 0.3, 2.0);
+            wp.y += ripple * smoothstep(0.02, 0.2, aDepth);
+            vWorldPos = wp.xyz;
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime, uFlowPhase, uFlowSpeed;
+          uniform vec3 uSunDir, uSunColor, uSkyZenith, uSkyHorizon;
+          uniform vec3 uPoolShallow, uPoolDeep, uFoamTint;
+          uniform vec2 uPlungeA, uPlungeB;
+          varying float vDepth;
+          varying vec3 vWorldPos;
+
+          float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+          float noise(vec2 p) {
+            vec2 i = floor(p), f = fract(p);
+            f = f * f * (3.0 - 2.0 * f);
+            return mix(mix(hash(i), hash(i+vec2(1.0,0.0)), f.x), mix(hash(i+vec2(0.0,1.0)), hash(i+vec2(1.0,1.0)), f.x), f.y);
+          }
+
+          float waveHeight(vec2 p) {
+            float dA = length(p - uPlungeA);
+            float dB = length(p - uPlungeB);
+            float amp = 0.55 + uFlowSpeed * 0.45;
+            // Expanding concentric ripples radiating continuously from waterfall impact
+            float rA = sin(dA * 12.5 - uFlowPhase * 6.6) * exp(-dA * 0.52) * 0.036 * amp;
+            float rA2 = sin(dA * 21.0 - uFlowPhase * 9.8 + 1.2) * exp(-dA * 0.78) * 0.014 * amp;
+            float rB = sin(dB * 15.0 - uFlowPhase * 7.4) * exp(-dB * 0.82) * 0.018 * amp;
+            // Gentle mountain breeze capillary ripples across calm far end of tarn
+            float breeze = sin(p.x * 5.2 + p.y * 3.8 + uTime * 1.9) * 0.008
+                         + cos(p.x * 7.8 - p.y * 6.1 - uTime * 2.3) * 0.006;
+            return rA + rA2 + rB + breeze;
+          }
+
+          void main() {
+            if (vDepth < 0.004) discard;
+
+            vec2 p = vWorldPos.xz;
+            float eps = 0.025;
+            float hC = waveHeight(p);
+            float hX = waveHeight(p + vec2(eps, 0.0));
+            float hZ = waveHeight(p + vec2(0.0, eps));
+            vec3 N = normalize(vec3((hC - hX) / eps, 1.0, (hC - hZ) / eps));
+
+            vec3 V = normalize(cameraPosition - vWorldPos);
+            vec3 L = normalize(uSunDir);
+
+            // Fresnel reflection of sky dome
+            float fresnel = 0.06 + 0.88 * pow(1.0 - max(dot(N, V), 0.0), 4.2);
+            vec3 R = reflect(-V, N);
+            vec3 skyRefl = mix(uSkyHorizon, uSkyZenith, smoothstep(0.0, 0.65, max(R.y, 0.0)));
+
+            // Depth-based crystal-clear emerald-turquoise absorption
+            float depthT = smoothstep(0.02, 0.92, vDepth);
+            vec3 waterBody = mix(uPoolShallow, uPoolDeep, depthT);
+
+            // Subtle shimmering underwater caustic light in shallow pebble zone
+            float c1 = noise(p * 4.8 + vec2(uTime * 0.55, -uTime * 0.42));
+            float c2 = noise(p * 7.2 - vec2(uTime * 0.48, uTime * 0.62));
+            float caustic = pow(clamp(c1 * c2 * 2.1, 0.0, 1.0), 3.0) * (1.0 - depthT * 0.75);
+            waterBody += uSunColor * caustic * 0.24;
+
+            vec3 col = mix(waterBody, skyRefl, clamp(fresnel * 0.72, 0.0, 0.78));
+
+            // Sparkling sun specular reflections on ripples
+            vec3 H = normalize(L + V);
+            float specBroad = pow(max(dot(N, H), 0.0), 42.0) * 0.42;
+            float specCrisp = pow(max(dot(N, H), 0.0), 260.0) * 1.85;
+            col += uSunColor * (specBroad + specCrisp);
+
+            // Plunge impact churning white foam & expanding ripple crests
+            float dA = length(p - uPlungeA);
+            float dB = length(p - uPlungeB);
+            float fNoise = noise(p * 6.5 - vec2(0.0, uFlowPhase * 2.4));
+            float fNoise2 = noise(p * 13.0 + vec2(uFlowPhase * 1.4, -uFlowPhase * 3.1));
+            float plungeRadius = 0.52 + uFlowSpeed * 0.24;
+            float impactFoam = smoothstep(plungeRadius, 0.14, dA + (fNoise - 0.5) * 0.36) * (0.65 + fNoise2 * 0.5);
+            float sideFoam = smoothstep(0.42, 0.08, dB + (fNoise - 0.5) * 0.22) * 0.72;
+            float rippleCrestFoam = smoothstep(0.015, 0.032, hC) * exp(-dA * 0.75) * 0.55;
+            float shoreFoam = (1.0 - smoothstep(0.01, 0.075, vDepth)) * smoothstep(0.42, 0.78, fNoise) * 0.32;
+
+            float foamMask = clamp(impactFoam + sideFoam + rippleCrestFoam + shoreFoam, 0.0, 1.0);
+            col = mix(col, uFoamTint, foamMask * 0.92);
+
+            float edgeAlpha = smoothstep(0.004, 0.13, vDepth);
+            float alpha = edgeAlpha * clamp(mix(0.56, 0.89, depthT) + fresnel * 0.18 + foamMask * 0.35, 0.0, 0.96);
+
+            gl_FragColor = vec4(col, alpha);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }
+        `
+      });
+
+      const poolMesh = new THREE.Mesh(poolGeo, poolMat);
+      poolMesh.position.set(poolCenterX, WATER_Y, poolCenterZ);
+      poolMesh.renderOrder = 1;
+      dioramaGroup.add(poolMesh);
+
+      /* =====================================================================
+       * 12. Dynamic Waterfall Spray Droplets (650) & Plunge Mist Puffs (165)
+       * ===================================================================== */
+      // 12A. 650 Falling & Bouncing White Spray Droplets
+      const SPRAY_COUNT = 650;
+      const sprayPos = new Float32Array(SPRAY_COUNT * 3);
+      const sprayVel = new Float32Array(SPRAY_COUNT * 3);
+      const spraySize = new Float32Array(SPRAY_COUNT);
+      const sprayAlpha = new Float32Array(SPRAY_COUNT);
+      const sprayLife = new Float32Array(SPRAY_COUNT);
+      const sprayMaxLife = new Float32Array(SPRAY_COUNT);
+      const sprayKind = new Uint8Array(SPRAY_COUNT); // 0 = cascade fall, 1 = plunge splash eruption
+      const sprayBounced = new Uint8Array(SPRAY_COUNT);
+      const randSpray = seededRandom(3109);
+
+      function respawnSpray(i, randomProgress = false) {
+        const isSplash = i >= 430;
+        sprayKind[i] = isSplash ? 1 : 0;
+        sprayBounced[i] = 0;
+
+        if (!isSplash) {
+          // Spawn along main waterfall lip or secondary split lip
+          const onSide = randSpray() < 0.2;
+          const cx = onSide ? WF_SIDE_X : WF_X;
+          const spreadX = onSide ? 0.22 : 0.78;
+          const startProgress = randomProgress ? randSpray() : randSpray() * 0.16;
+
+          const px = cx + (randSpray() - 0.5) * spreadX;
+          const py = lerp(onSide ? WF_TOP_Y - 0.22 : WF_TOP_Y, WATER_Y + 0.2, startProgress * startProgress);
+          const pz = lerp(onSide ? WF_TOP_Z + 0.12 : WF_TOP_Z, WF_PLUNGE_Z + 0.06, startProgress) + (randSpray() - 0.5) * 0.14;
+
+          sprayPos[i * 3] = px;
+          sprayPos[i * 3 + 1] = py;
+          sprayPos[i * 3 + 2] = pz;
+
+          sprayVel[i * 3] = (randSpray() - 0.5) * 0.42;
+          sprayVel[i * 3 + 1] = -(0.5 + startProgress * 3.8 + randSpray() * 0.8);
+          sprayVel[i * 3 + 2] = 0.72 + randSpray() * 0.65;
+
+          spraySize[i] = 0.12 + randSpray() * 0.16;
+          sprayLife[i] = randomProgress ? randSpray() * 0.9 : 0.0;
+          sprayMaxLife[i] = 1.15 + randSpray() * 0.75;
+        } else {
+          // Energetic radial splash arcing out from the plunge pool impact zone
+          const onSide = randSpray() < 0.22;
+          const cx = onSide ? WF_SIDE_X : WF_X;
+          const cz = onSide ? WF_SIDE_PLUNGE_Z : WF_PLUNGE_Z;
+          const ang = randSpray() * Math.PI * 2;
+          const rad = randSpray() * (onSide ? 0.24 : 0.52);
+
+          sprayPos[i * 3] = cx + Math.cos(ang) * rad;
+          sprayPos[i * 3 + 1] = WATER_Y + 0.03 + randSpray() * 0.08;
+          sprayPos[i * 3 + 2] = cz + Math.sin(ang) * rad;
+
+          const outSpd = 0.45 + randSpray() * 1.25;
+          sprayVel[i * 3] = Math.cos(ang) * outSpd;
+          sprayVel[i * 3 + 1] = 1.35 + randSpray() * 1.95;
+          sprayVel[i * 3 + 2] = Math.sin(ang) * outSpd + 0.35;
+
+          spraySize[i] = 0.10 + randSpray() * 0.16;
+          sprayLife[i] = randomProgress ? randSpray() * 0.8 : 0.0;
+          sprayMaxLife[i] = 0.65 + randSpray() * 0.55;
+        }
+        sprayAlpha[i] = 0.0;
+      }
+
+      for (let i = 0; i < SPRAY_COUNT; i++) respawnSpray(i, true);
+
+      const sprayGeo = new THREE.BufferGeometry();
+      sprayGeo.setAttribute('position', new THREE.BufferAttribute(sprayPos, 3));
+      sprayGeo.setAttribute('aSize', new THREE.BufferAttribute(spraySize, 1));
+      sprayGeo.setAttribute('aAlpha', new THREE.BufferAttribute(sprayAlpha, 1));
+
+      const sprayMat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        uniforms: {
+          uMap: { value: createSprayDropletTexture() },
+          uTint: waterSharedUniforms.uFoamTint,
+          uPixelRatio: { value: renderer.getPixelRatio() }
+        },
+        vertexShader: `
+          attribute float aSize;
+          attribute float aAlpha;
+          uniform float uPixelRatio;
+          varying float vAlpha;
+          void main() {
+            vAlpha = aAlpha;
+            vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+            gl_PointSize = aSize * uPixelRatio * (320.0 / max(-mvPosition.z, 0.5));
+            gl_Position = projectionMatrix * mvPosition;
+          }
+        `,
+        fragmentShader: `
+          uniform sampler2D uMap;
+          uniform vec3 uTint;
+          varying float vAlpha;
+          void main() {
+            vec4 tex = texture2D(uMap, gl_PointCoord);
+            float a = tex.a * vAlpha;
+            if (a < 0.01) discard;
+            gl_FragColor = vec4(uTint * tex.rgb, a);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }
+        `
+      });
+
+      const sprayPoints = new THREE.Points(sprayGeo, sprayMat);
+      sprayPoints.frustumCulled = false;
+      sprayPoints.renderOrder = 5;
+      dioramaGroup.add(sprayPoints);
+
+      // 12B. 165 Billowing Translucent Plunge Mist & Water Vapor Puffs (潭面溅起水雾)
+      const MIST_COUNT = 165;
+      const mistPos = new Float32Array(MIST_COUNT * 3);
+      const mistVel = new Float32Array(MIST_COUNT * 3);
+      const mistSize = new Float32Array(MIST_COUNT);
+      const mistBaseSize = new Float32Array(MIST_COUNT);
+      const mistAlpha = new Float32Array(MIST_COUNT);
+      const mistAge = new Float32Array(MIST_COUNT);
+      const mistMaxAge = new Float32Array(MIST_COUNT);
+      const randMist = seededRandom(9923);
+
+      function respawnMist(i, initial = false) {
+        const ang = (randMist() - 0.15) * Math.PI * 1.45; // bias gently forward over pool
+        const rad = randMist() * 0.72;
+        const onSide = randMist() < 0.22;
+        const cx = onSide ? WF_SIDE_X : WF_X;
+        const cz = onSide ? WF_SIDE_PLUNGE_Z : WF_PLUNGE_Z;
+
+        mistPos[i * 3] = cx + Math.cos(ang) * rad;
+        mistPos[i * 3 + 1] = WATER_Y + 0.08 + randMist() * 0.35;
+        mistPos[i * 3 + 2] = cz + Math.abs(Math.sin(ang)) * rad * 0.85 + 0.06;
+
+        mistVel[i * 3] = (Math.cos(ang) * 0.28 + (randMist() - 0.5) * 0.22);
+        mistVel[i * 3 + 1] = 0.24 + randMist() * 0.34;
+        mistVel[i * 3 + 2] = 0.22 + randMist() * 0.42;
+
+        mistBaseSize[i] = 0.62 + randMist() * 0.75;
+        mistMaxAge[i] = 2.0 + randMist() * 2.1;
+        mistAge[i] = initial ? randMist() * mistMaxAge[i] : 0.0;
+        mistSize[i] = mistBaseSize[i];
+        mistAlpha[i] = 0.0;
+      }
+
+      for (let i = 0; i < MIST_COUNT; i++) respawnMist(i, true);
+
+      const mistGeo = new THREE.BufferGeometry();
+      mistGeo.setAttribute('position', new THREE.BufferAttribute(mistPos, 3));
+      mistGeo.setAttribute('aSize', new THREE.BufferAttribute(mistSize, 1));
+      mistGeo.setAttribute('aAlpha', new THREE.BufferAttribute(mistAlpha, 1));
+
+      const mistMat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        uniforms: {
+          uMap: { value: createSoftMistTexture() },
+          uTint: { value: new THREE.Color(0xeef9fc) },
+          uPixelRatio: { value: renderer.getPixelRatio() }
+        },
+        vertexShader: `
+          attribute float aSize;
+          attribute float aAlpha;
+          uniform float uPixelRatio;
+          varying float vAlpha;
+          void main() {
+            vAlpha = aAlpha;
+            vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+            gl_PointSize = aSize * uPixelRatio * (340.0 / max(-mvPosition.z, 0.5));
+            gl_Position = projectionMatrix * mvPosition;
+          }
+        `,
+        fragmentShader: `
+          uniform sampler2D uMap;
+          uniform vec3 uTint;
+          varying float vAlpha;
+          void main() {
+            vec4 tex = texture2D(uMap, gl_PointCoord);
+            float a = tex.a * vAlpha;
+            if (a < 0.005) discard;
+            gl_FragColor = vec4(uTint * tex.rgb, a);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }
+        `
+      });
+
+      const mistPoints = new THREE.Points(mistGeo, mistMat);
+      mistPoints.frustumCulled = false;
+      mistPoints.renderOrder = 4;
+      dioramaGroup.add(mistPoints);
+
+      /* =====================================================================
+       * 13. Interactive Controls: Flow Speed, Camera Presets, Lighting, Rotate
+       * ===================================================================== */
+      let flowSpeed = 1.0;
+      let flowPhase = 0.0;
+
+      // Camera presets with smooth cubic easing that yields immediately on user drag
+      const CAMERA_PRESETS = {
+        panorama: {
+          label: '全景沙盘',
+          pos: new THREE.Vector3(-8.9, 8.7, 13.9),
+          target: new THREE.Vector3(0.22, 1.38, 0.12)
+        },
+        waterfall: {
+          label: '瀑布特写',
+          pos: new THREE.Vector3(0.15, 2.75, 5.25),
+          target: new THREE.Vector3(2.18, 2.02, -0.45)
+        },
+        meadow: {
+          label: '草原俯瞰',
+          pos: new THREE.Vector3(-7.7, 6.25, 6.35),
+          target: new THREE.Vector3(-1.28, 1.48, -0.35)
+        }
+      };
+
+      const camTween = {
+        active: false,
+        elapsed: 0,
+        duration: 1.05,
+        startPos: new THREE.Vector3(),
+        endPos: new THREE.Vector3(),
+        startTarget: new THREE.Vector3(),
+        endTarget: new THREE.Vector3()
+      };
+
+      function setCameraPreset(key) {
+        const preset = CAMERA_PRESETS[key];
+        if (!preset) return;
+        camTween.active = true;
+        camTween.elapsed = 0;
+        camTween.startPos.copy(camera.position);
+        camTween.endPos.copy(preset.pos);
+        camTween.startTarget.copy(controls.target);
+        camTween.endTarget.copy(preset.target);
+
+        document.querySelectorAll('[data-preset]').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.preset === key);
+        });
+        document.getElementById('camera-preset-label').textContent = preset.label;
+      }
+
+      // Immediately yield camera animation when the user drags or scrolls
+      controls.addEventListener('start', () => {
+        camTween.active = false;
+      });
+
+      // Dual-Lighting Atmosphere Presets (晴天 / 晚霞) with silky transitions
+      const LIGHTING_THEMES = {
+        sunny: {
+          label: '晴天明媚',
+          exposure: 1.06,
+          fogColor: new THREE.Color(0xd2e9f5),
+          fogDensity: 0.0072,
+          skyTop: new THREE.Color(0x2a71c6),
+          skyMid: new THREE.Color(0x7ebde9),
+          skyHorizon: new THREE.Color(0xdceff8),
+          skyGround: new THREE.Color(0x95b6ba),
+          sunPos: new THREE.Vector3(11.0, 15.5, 8.5),
+          sunColor: new THREE.Color(0xfff5dc),
+          sunIntensity: 2.55,
+          cloudColor: new THREE.Color(0xffffff),
+          cloudShadow: new THREE.Color(0xb6d2e6),
+          hemiSky: new THREE.Color(0x9bd2ff),
+          hemiGround: new THREE.Color(0x3b5836),
+          hemiIntensity: 0.92,
+          fillColor: new THREE.Color(0x88c0e6),
+          fillIntensity: 0.58,
+          poolGlowColor: new THREE.Color(0x52e0cf),
+          poolGlowIntensity: 1.35,
+          poolShallow: new THREE.Color(0x4fd5c2),
+          poolDeep: new THREE.Color(0x0b6360),
+          foamTint: new THREE.Color(0xf6fdff),
+          mistTint: new THREE.Color(0xeef9fc),
+          windTint: new THREE.Color(1.24, 1.28, 0.94),
+          envIntensity: 0.72
+        },
+        sunset: {
+          label: '晚霞鎏金',
+          exposure: 1.02,
+          fogColor: new THREE.Color(0xd98766),
+          fogDensity: 0.0096,
+          skyTop: new THREE.Color(0x282b5e),
+          skyMid: new THREE.Color(0xb65872),
+          skyHorizon: new THREE.Color(0xff9f59),
+          skyGround: new THREE.Color(0x5b3c46),
+          sunPos: new THREE.Vector3(-15.5, 5.4, 7.2),
+          sunColor: new THREE.Color(0xffa054),
+          sunIntensity: 2.95,
+          cloudColor: new THREE.Color(0xffcfa0),
+          cloudShadow: new THREE.Color(0x804766),
+          hemiSky: new THREE.Color(0xff9268),
+          hemiGround: new THREE.Color(0x36243b),
+          hemiIntensity: 0.88,
+          fillColor: new THREE.Color(0x7c74b8),
+          fillIntensity: 0.65,
+          poolGlowColor: new THREE.Color(0xffa970),
+          poolGlowIntensity: 1.45,
+          poolShallow: new THREE.Color(0x4ea89e),
+          poolDeep: new THREE.Color(0x164454),
+          foamTint: new THREE.Color(0xffe7d4),
+          mistTint: new THREE.Color(0xffd4b5),
+          windTint: new THREE.Color(1.36, 1.12, 0.78),
+          envIntensity: 0.82
+        }
+      };
+
+      const lightState = {
+        mode: 'sunny',
+        blend: 0.0, // 0 = sunny, 1 = sunset
+        targetBlend: 0.0
+      };
+
+      function applyLightingBlend(t) {
+        const A = LIGHTING_THEMES.sunny;
+        const B = LIGHTING_THEMES.sunset;
+
+        renderer.toneMappingExposure = lerp(A.exposure, B.exposure, t);
+        scene.fog.color.copy(A.fogColor).lerp(B.fogColor, t);
+        scene.fog.density = lerp(A.fogDensity, B.fogDensity, t);
+
+        skyUniforms.uTopColor.value.copy(A.skyTop).lerp(B.skyTop, t);
+        skyUniforms.uMidColor.value.copy(A.skyMid).lerp(B.skyMid, t);
+        skyUniforms.uHorizonColor.value.copy(A.skyHorizon).lerp(B.skyHorizon, t);
+        skyUniforms.uGroundColor.value.copy(A.skyGround).lerp(B.skyGround, t);
+        skyUniforms.uCloudColor.value.copy(A.cloudColor).lerp(B.cloudColor, t);
+        skyUniforms.uCloudShadow.value.copy(A.cloudShadow).lerp(B.cloudShadow, t);
+
+        // Smooth arc interpolation for sun position so light sweeps dramatically across sky
+        const sunPos = A.sunPos.clone().lerp(B.sunPos, t);
+        sunPos.y += Math.sin(t * Math.PI) * 2.2;
+        sunLight.position.copy(sunPos);
+        sunLight.color.copy(A.sunColor).lerp(B.sunColor, t);
+        sunLight.intensity = lerp(A.sunIntensity, B.sunIntensity, t);
+
+        const sunDir = sunPos.clone().normalize();
+        skyUniforms.uSunDir.value.copy(sunDir);
+        skyUniforms.uSunColor.value.copy(sunLight.color);
+
+        hemiLight.color.copy(A.hemiSky).lerp(B.hemiSky, t);
+        hemiLight.groundColor.copy(A.hemiGround).lerp(B.hemiGround, t);
+        hemiLight.intensity = lerp(A.hemiIntensity, B.hemiIntensity, t);
+
+        fillLight.color.copy(A.fillColor).lerp(B.fillColor, t);
+        fillLight.intensity = lerp(A.fillIntensity, B.fillIntensity, t);
+
+        poolGlowLight.color.copy(A.poolGlowColor).lerp(B.poolGlowColor, t);
+        poolGlowLight.intensity = lerp(A.poolGlowIntensity, B.poolGlowIntensity, t);
+
+        waterSharedUniforms.uSunDir.value.copy(sunDir);
+        waterSharedUniforms.uSunColor.value.copy(sunLight.color);
+        waterSharedUniforms.uSkyZenith.value.copy(skyUniforms.uTopColor.value);
+        waterSharedUniforms.uSkyHorizon.value.copy(skyUniforms.uHorizonColor.value);
+        waterSharedUniforms.uPoolShallow.value.copy(A.poolShallow).lerp(B.poolShallow, t);
+        waterSharedUniforms.uPoolDeep.value.copy(A.poolDeep).lerp(B.poolDeep, t);
+        waterSharedUniforms.uFoamTint.value.copy(A.foamTint).lerp(B.foamTint, t);
+
+        mistMat.uniforms.uTint.value.copy(A.mistTint).lerp(B.mistTint, t);
+        terrainWindUniforms.uWindTint.value.copy(A.windTint).lerp(B.windTint, t);
+        scene.environmentIntensity = lerp(A.envIntensity, B.envIntensity, t);
+      }
+
+      function setLightingMode(mode) {
+        if (mode !== 'sunny' && mode !== 'sunset') return;
+        lightState.mode = mode;
+        lightState.targetBlend = mode === 'sunset' ? 1.0 : 0.0;
+        scene.environment = mode === 'sunset' ? envSunset : envSunny;
+
+        document.querySelectorAll('[data-light]').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.light === mode);
+        });
+        document.getElementById('lighting-label').textContent = LIGHTING_THEMES[mode].label;
+      }
+
+      // Wire DOM Controls
+      const flowSlider = document.getElementById('flow-speed-slider');
+      const flowLabel = document.getElementById('flow-speed-label');
+      function updateFlowUI(val) {
+        flowSpeed = parseFloat(val);
+        waterSharedUniforms.uFlowSpeed.value = flowSpeed;
+        let desc = '飞瀑流泉';
+        if (flowSpeed <= 0.5) desc = '涓涓细流';
+        else if (flowSpeed <= 1.15) desc = '飞瀑流泉';
+        else if (flowSpeed <= 1.7) desc = '银练奔涌';
+        else desc = '万马奔腾';
+        flowLabel.textContent = `${flowSpeed.toFixed(1)}× · ${desc}`;
+      }
+      flowSlider.addEventListener('input', (e) => updateFlowUI(e.target.value));
+      updateFlowUI(flowSlider.value);
+
+      document.querySelectorAll('[data-preset]').forEach((btn) => {
+        btn.addEventListener('click', () => setCameraPreset(btn.dataset.preset));
+      });
+
+      document.querySelectorAll('[data-light]').forEach((btn) => {
+        btn.addEventListener('click', () => setLightingMode(btn.dataset.light));
+      });
+
+      const autoRotateToggle = document.getElementById('auto-rotate-toggle');
+      autoRotateToggle.addEventListener('change', (e) => {
+        controls.autoRotate = e.target.checked;
+      });
+
+      // Collapsible Panel
+      const controlPanel = document.getElementById('control-panel');
+      const panelHeader = document.getElementById('panel-header');
+      const panelToggleBtn = document.getElementById('panel-toggle-btn');
+      panelHeader.addEventListener('click', () => {
+        const isCollapsed = controlPanel.classList.toggle('collapsed');
+        panelToggleBtn.setAttribute('aria-expanded', String(!isCollapsed));
+      });
+
+      /* =====================================================================
+       * 14. Animation Loop (60fps Clamped dt, Particles, Ripples, Wind)
+       * ===================================================================== */
+      const clock = new THREE.Clock();
+      let firstFrameRendered = false;
+
+      function updateSprayAndMist(dt) {
+        const speedMul = 0.42 + flowSpeed * 0.72;
+        const grav = 6.6 * (0.65 + flowSpeed * 0.35);
+
+        // Update 650 dynamic spray droplets
+        const pArr = sprayGeo.attributes.position.array;
+        const aArr = sprayGeo.attributes.aAlpha.array;
+        const sArr = sprayGeo.attributes.aSize.array;
+
+        for (let i = 0; i < SPRAY_COUNT; i++) {
+          sprayLife[i] += dt * speedMul;
+          const lifeRatio = sprayLife[i] / sprayMaxLife[i];
+
+          if (lifeRatio >= 1.0) {
+            respawnSpray(i, false);
+            continue;
+          }
+
+          const ix = i * 3;
+          sprayVel[ix + 1] -= grav * dt;
+          pArr[ix] += sprayVel[ix] * dt * speedMul;
+          pArr[ix + 1] += sprayVel[ix + 1] * dt * speedMul;
+          pArr[ix + 2] += sprayVel[ix + 2] * dt * speedMul;
+
+          // Splash bounce when falling droplet impacts plunge pool surface!
+          if (pArr[ix + 1] <= WATER_Y + 0.02) {
+            if (sprayKind[i] === 0 && sprayBounced[i] === 0) {
+              sprayBounced[i] = 1;
+              pArr[ix + 1] = WATER_Y + 0.04;
+              const bounceAng = (i * 1.6180339) % (Math.PI * 2);
+              const bounceOut = (0.45 + (i % 7) * 0.14) * (0.7 + flowSpeed * 0.35);
+              sprayVel[ix] = Math.cos(bounceAng) * bounceOut;
+              sprayVel[ix + 1] = (1.3 + (i % 5) * 0.32) * (0.65 + flowSpeed * 0.45);
+              sprayVel[ix + 2] = Math.sin(bounceAng) * bounceOut + 0.25;
+              sArr[i] *= 0.85;
+            } else {
+              respawnSpray(i, false);
+              continue;
+            }
+          }
+
+          // Smooth fade-in and fade-out + intensity scaling with flowSpeed
+          const fadeIn = smoothstep(0.0, 0.12, lifeRatio);
+          const fadeOut = 1.0 - smoothstep(0.72, 1.0, lifeRatio);
+          const densityVis = clamp(0.45 + flowSpeed * 0.45, 0.42, 1.0);
+          aArr[i] = fadeIn * fadeOut * 0.88 * densityVis;
+        }
+        sprayGeo.attributes.position.needsUpdate = true;
+        sprayGeo.attributes.aAlpha.needsUpdate = true;
+        sprayGeo.attributes.aSize.needsUpdate = true;
+
+        // Update 165 churning plunge mist billows
+        const mPos = mistGeo.attributes.position.array;
+        const mAlpha = mistGeo.attributes.aAlpha.array;
+        const mSize = mistGeo.attributes.aSize.array;
+        const mistTempo = 0.55 + flowSpeed * 0.55;
+
+        for (let i = 0; i < MIST_COUNT; i++) {
+          mistAge[i] += dt * mistTempo;
+          const ageT = mistAge[i] / mistMaxAge[i];
+          if (ageT >= 1.0) {
+            respawnMist(i, false);
+            continue;
+          }
+
+          const ix = i * 3;
+          const swirl = Math.sin(ageT * 4.2 + i) * 0.12;
+          mPos[ix] += (mistVel[ix] + swirl) * dt * mistTempo;
+          mPos[ix + 1] += mistVel[ix + 1] * dt * mistTempo * (1.0 - ageT * 0.48);
+          mPos[ix + 2] += mistVel[ix + 2] * dt * mistTempo;
+
+          mSize[i] = mistBaseSize[i] * (0.62 + ageT * 1.18) * (0.76 + flowSpeed * 0.24);
+          const env = smoothstep(0.0, 0.22, ageT) * (1.0 - smoothstep(0.48, 1.0, ageT));
+          mAlpha[i] = env * clamp(0.18 + flowSpeed * 0.17, 0.18, 0.46);
+        }
+        mistGeo.attributes.position.needsUpdate = true;
+        mistGeo.attributes.aAlpha.needsUpdate = true;
+        mistGeo.attributes.aSize.needsUpdate = true;
+      }
+
+      const runtime = window.createMuseumRuntime({
+        renderer,
+        camera,
+        controls,
+        onResize: ({ pixelRatio }) => {
+          sprayMat.uniforms.uPixelRatio.value = pixelRatio;
+          mistMat.uniforms.uPixelRatio.value = pixelRatio;
+        },
+      });
+
+      function animate() {
+        runtime.schedule(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const elapsed = clock.elapsedTime;
+
+        // Accumulate continuous flow phase so changing flowSpeed never jumps
+        flowPhase += dt * flowSpeed;
+
+        skyUniforms.uTime.value = elapsed;
+        terrainWindUniforms.uTime.value = elapsed;
+        grassWindUniforms.uTime.value = elapsed;
+        waterSharedUniforms.uTime.value = elapsed;
+        waterSharedUniforms.uFlowPhase.value = flowPhase;
+
+        // Smooth lighting transition
+        if (Math.abs(lightState.blend - lightState.targetBlend) > 0.0005) {
+          lightState.blend += (lightState.targetBlend - lightState.blend) * Math.min(1.0, dt * 4.2);
+          if (Math.abs(lightState.blend - lightState.targetBlend) < 0.001) {
+            lightState.blend = lightState.targetBlend;
+          }
+          applyLightingBlend(lightState.blend);
+        }
+
+        // Smooth cubic-eased camera preset transitions
+        if (camTween.active) {
+          camTween.elapsed += dt;
+          const rawT = clamp(camTween.elapsed / camTween.duration, 0.0, 1.0);
+          const easeT = rawT < 0.5
+            ? 4.0 * rawT * rawT * rawT
+            : 1.0 - Math.pow(-2.0 * rawT + 2.0, 3.0) / 2.0;
+
+          camera.position.lerpVectors(camTween.startPos, camTween.endPos, easeT);
+          controls.target.lerpVectors(camTween.startTarget, camTween.endTarget, easeT);
+          if (rawT >= 1.0) camTween.active = false;
+        }
+
+        updateSprayAndMist(dt);
+        controls.update();
+        renderer.render(scene, camera);
+
+        if (!firstFrameRendered) {
+          firstFrameRendered = true;
+          const veil = document.getElementById('loading-veil');
+          if (veil) {
+            requestAnimationFrame(() => veil.classList.add('hidden'));
+          }
+        }
+      }
+
+      // Responsive Resize
+
+      applyLightingBlend(0.0);
+      runtime.start(animate);
+    } catch (err) {
+      console.error('Tianmashan WebGL initialization error:', err);
+      showError(`展品渲染初始化失败：${err && err.message ? err.message : String(err)}`);
+    }
+  </script>
+  <script type="module">
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      import('../runtime/pwa.js');
+    }
+  </script>
+</body>
+</html>

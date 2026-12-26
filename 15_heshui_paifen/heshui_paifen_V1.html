@@ -1,0 +1,3164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>信宜合水排粉 · 云上窦州 3D 数字展馆</title>
+    <link rel="stylesheet" href="../runtime/museum-common.css" />
+  <style>
+    /* Critical fallback for direct file:// playback */
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+    #loading-veil.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    :root {
+      --ink-bg: #16120e;
+      --xuan-text: #f5efe2;
+      --xuan-muted: rgba(242, 233, 216, 0.72);
+      --gold-line: rgba(214, 180, 120, 0.30);
+      --gold-accent: #e0b774;
+      --vermilion: #a82e24;
+      --panel-bg: rgba(22, 17, 13, 0.72);
+      --panel-hover: rgba(224, 183, 116, 0.16);
+      --serif: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", Georgia, serif;
+      --sans: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+    }
+html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 38% 32%, #d8c7a6 0%, #8aa5bd 52%, #3f576c 100%);
+      color: var(--xuan-text);
+      font-family: var(--serif);
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+/* 载入遮罩 */
+    #loading-veil {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      background: radial-gradient(circle at 50% 44%, #261e16 0%, #14100c 74%);
+      transition: opacity 0.85s ease, visibility 0.85s ease;
+    }
+.loading-seal {
+      width: 50px;
+      height: 50px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 224, 196, 0.30);
+      background: linear-gradient(160deg, #b83528 0%, #861f16 100%);
+      box-shadow: 0 0 34px rgba(184, 53, 40, 0.44);
+      display: grid;
+      place-items: center;
+      color: #f8eedc;
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 1.15;
+      letter-spacing: 2px;
+      padding-left: 2px;
+      animation: sealBreath 2.3s ease-in-out infinite;
+    }
+    @keyframes sealBreath {
+      0%, 100% { transform: scale(1); opacity: 0.92; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+    .loading-title {
+      font-size: 16px;
+      letter-spacing: 0.30em;
+      color: var(--xuan-text);
+    }
+    .loading-sub {
+      font-family: var(--sans);
+      font-size: 11.5px;
+      letter-spacing: 0.18em;
+      color: var(--xuan-muted);
+    }
+
+    /* 错误提示横幅 */
+    #error-banner {
+      display: none;
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 150;
+      width: min(440px, calc(100vw - 40px));
+      padding: 22px 26px;
+      border-radius: 10px;
+      background: rgba(20, 16, 13, 0.94);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(208, 92, 74, 0.55);
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.72);
+      text-align: center;
+      line-height: 1.7;
+    }
+    #error-banner.visible {
+      display: block;
+    }
+    .error-title {
+      font-size: 16px;
+      letter-spacing: 0.16em;
+      color: #f49b82;
+      margin-bottom: 8px;
+    }
+    .error-msg {
+      font-family: var(--sans);
+      font-size: 12px;
+      color: var(--xuan-muted);
+      word-break: break-word;
+    }
+
+    /* 左上角博物馆展签（微透墨金底衬确保晴日天光下清晰可读） */
+    .museum-placard {
+      position: fixed;
+      top: 24px;
+      left: 26px;
+      z-index: 20;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 13px 18px 13px 14px;
+      border-radius: 10px;
+      background:
+        radial-gradient(120% 90% at 0% 0%, rgba(235, 206, 152, 0.10) 0%, rgba(22, 17, 13, 0) 68%),
+        rgba(22, 17, 13, 0.56);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(218, 184, 126, 0.28);
+      box-shadow: 0 12px 32px rgba(24, 15, 6, 0.28), inset 0 1px 0 rgba(255, 246, 224, 0.10);
+      pointer-events: none;
+    }
+    .seal-stamp {
+      flex-shrink: 0;
+      width: 28px;
+      height: 54px;
+      border-radius: 3px;
+      background: linear-gradient(160deg, #b83528 0%, #861f16 100%);
+      border: 1px solid rgba(255, 224, 198, 0.30);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.44), inset 0 0 8px rgba(42, 6, 4, 0.34);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.28;
+      color: #f8eedc;
+    }
+    .placard-body {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .placard-kicker {
+      font-family: var(--sans);
+      font-size: 10.5px;
+      letter-spacing: 0.24em;
+      color: var(--gold-accent);
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
+    }
+    .placard-title {
+      font-size: 25px;
+      font-weight: 500;
+      letter-spacing: 0.22em;
+      color: #fbf5e9;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.52);
+    }
+    .placard-sub {
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      color: rgba(244, 236, 220, 0.84);
+      text-shadow: 0 1px 10px rgba(0, 0, 0, 0.50);
+    }
+
+    /* 左下角交互提示 */
+    .interaction-hint {
+      position: fixed;
+      left: 26px;
+      bottom: 22px;
+      z-index: 20;
+      padding: 7px 14px;
+      border-radius: 20px;
+      background: rgba(22, 17, 13, 0.54);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(218, 184, 126, 0.22);
+      font-family: var(--sans);
+      font-size: 11px;
+      letter-spacing: 0.13em;
+      color: rgba(245, 238, 224, 0.84);
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 8px 22px rgba(20, 13, 6, 0.24);
+    }
+    .hint-dot {
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: var(--gold-accent);
+      opacity: 0.85;
+    }
+
+    /* 右上角毛玻璃中式展陈控制面板 */
+    .control-panel {
+      position: fixed;
+      top: 24px;
+      right: 24px;
+      z-index: 30;
+      width: 282px;
+      border-radius: 10px;
+      background:
+        radial-gradient(125% 85% at 15% 0%, rgba(235, 212, 170, 0.10) 0%, rgba(22, 17, 13, 0) 62%),
+        var(--panel-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--gold-line);
+      box-shadow:
+        0 18px 46px rgba(22, 14, 6, 0.42),
+        inset 0 1px 0 rgba(255, 246, 224, 0.11);
+      overflow: hidden;
+    }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 16px 11px;
+      border-bottom: 1px solid rgba(214, 180, 120, 0.18);
+      cursor: pointer;
+    }
+    .panel-header-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .jade-emblem {
+      width: 6.5px;
+      height: 6.5px;
+      transform: rotate(45deg);
+      background: var(--gold-accent);
+      box-shadow: 0 0 10px rgba(224, 183, 116, 0.65);
+    }
+    .panel-title {
+      font-size: 13px;
+      letter-spacing: 0.24em;
+      color: var(--xuan-text);
+    }
+    .collapse-btn {
+      background: none;
+      border: none;
+      color: var(--xuan-muted);
+      font-size: 11px;
+      cursor: pointer;
+      padding: 2px 4px;
+      transition: transform 0.28s ease, color 0.2s ease;
+    }
+    .collapse-btn:hover {
+      color: var(--gold-accent);
+    }
+    .control-panel.collapsed .collapse-btn {
+      transform: rotate(180deg);
+    }
+
+    .panel-content {
+      padding: 14px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-height: 520px;
+      transition: max-height 0.34s ease, padding 0.34s ease, opacity 0.26s ease;
+    }
+    .control-panel.collapsed .panel-content {
+      max-height: 0;
+      padding-top: 0;
+      padding-bottom: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .control-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .section-label-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .section-label {
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      color: rgba(246, 238, 224, 0.90);
+    }
+    .section-value {
+      font-family: var(--sans);
+      font-size: 11px;
+      color: var(--gold-accent);
+      letter-spacing: 0.05em;
+    }
+
+    /* 视角按钮组 */
+    .btn-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .ctrl-btn {
+      appearance: none;
+      border: 1px solid rgba(214, 180, 120, 0.24);
+      background: rgba(255, 248, 234, 0.05);
+      color: rgba(245, 237, 222, 0.86);
+      font-family: var(--serif);
+      font-size: 11.5px;
+      letter-spacing: 0.08em;
+      padding: 7px 4px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.22s ease;
+      white-space: nowrap;
+    }
+    .ctrl-btn:hover {
+      background: var(--panel-hover);
+      border-color: rgba(224, 183, 116, 0.50);
+      color: #fffaf0;
+    }
+    .ctrl-btn.active {
+      background: linear-gradient(180deg, rgba(224, 183, 116, 0.28) 0%, rgba(182, 134, 68, 0.20) 100%);
+      border-color: var(--gold-accent);
+      color: #fff8ea;
+      box-shadow: 0 0 14px rgba(224, 183, 116, 0.20), inset 0 1px 0 rgba(255, 246, 224, 0.18);
+    }
+
+    /* 滑块 */
+    .range-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(255, 235, 190, 0.36) 0%, rgba(235, 178, 92, 0.65) 55%, rgba(226, 128, 56, 0.78) 100%);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fff8e6 0%, #e4b86a 68%, #a67432 100%);
+      border: 1.5px solid rgba(255, 248, 228, 0.85);
+      box-shadow: 0 0 10px rgba(234, 182, 98, 0.62);
+      transition: transform 0.16s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.14);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fff8e6 0%, #e4b86a 68%, #a67432 100%);
+      border: 1.5px solid rgba(255, 248, 228, 0.85);
+      box-shadow: 0 0 10px rgba(234, 182, 98, 0.62);
+    }
+    .range-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--sans);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: rgba(238, 228, 210, 0.56);
+    }
+
+    /* 开关行 */
+    .divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent 0%, rgba(214, 180, 120, 0.22) 20%, rgba(214, 180, 120, 0.22) 80%, transparent 100%);
+    }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 2px 0;
+    }
+    .toggle-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .toggle-sub {
+      font-family: var(--sans);
+      font-size: 10.5px;
+      color: rgba(238, 228, 210, 0.56);
+      letter-spacing: 0.06em;
+    }
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 40px;
+      height: 22px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .switch-slider {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: rgba(255, 248, 232, 0.14);
+      border: 1px solid rgba(214, 180, 120, 0.30);
+      transition: all 0.24s ease;
+    }
+    .switch-slider::before {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 2px;
+      top: 2px;
+      border-radius: 50%;
+      background: #dfd3be;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.36);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), background 0.24s ease;
+    }
+    .switch input:checked + .switch-slider {
+      background: linear-gradient(90deg, rgba(196, 146, 74, 0.55) 0%, rgba(226, 182, 108, 0.72) 100%);
+      border-color: var(--gold-accent);
+      box-shadow: 0 0 12px rgba(224, 183, 116, 0.26);
+    }
+    .switch input:checked + .switch-slider::before {
+      transform: translateX(18px);
+      background: #fff9ec;
+    }
+
+    @media (max-width: 640px) {
+      .museum-placard {
+        top: 14px;
+        left: 14px;
+        padding: 10px 13px 10px 11px;
+      }
+      .placard-title {
+        font-size: 19px;
+      }
+      .control-panel {
+        top: auto;
+        bottom: 14px;
+        right: 14px;
+        width: min(270px, calc(100vw - 28px));
+      }
+      .interaction-hint {
+        display: none;
+      }
+    }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+  <meta name="theme-color" content="#090b0e" />
+  <script>
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      const manifestLink = document.createElement('link');
+      manifestLink.rel = 'manifest';
+      manifestLink.href = '../manifest.webmanifest';
+      document.head.appendChild(manifestLink);
+    }
+  </script>
+  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml" />
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- 载入遮罩 -->
+  <div id="loading-veil">
+    <div class="loading-seal">排粉</div>
+    <div class="loading-title">信宜合水排粉</div>
+    <div class="loading-sub">正在铺展青石院落与午后银瀑晒架……</div>
+  </div>
+
+  <!-- 错误横幅 -->
+  <div id="error-banner" role="alert">
+    <div class="error-title">三维展陈初始化受阻</div>
+    <div class="error-msg" id="error-msg">浏览器未能创建 WebGL 渲染环境，请检查硬件加速设置。</div>
+  </div>
+
+  <!-- 左上角博物馆展签 -->
+  <header class="museum-placard">
+    <div class="seal-stamp"><span>排</span><span>粉</span></div>
+    <div class="placard-body">
+      <div class="placard-kicker">云上窦州 · 信宜合水非遗农家风物</div>
+      <h1 class="placard-title">信宜合水排粉</h1>
+      <div class="placard-sub">青石院落竹架晒粉 · 午后斜阳银丝如瀑</div>
+    </div>
+  </header>
+
+  <!-- 左下角操作提示 -->
+  <div class="interaction-hint">
+    <span>左键拖拽环绕</span>
+    <span class="hint-dot"></span>
+    <span>滚轮缩放细节</span>
+    <span class="hint-dot"></span>
+    <span>右键平移沙盘</span>
+  </div>
+
+  <!-- 右上角控制面板 -->
+  <aside class="control-panel" id="control-panel">
+    <div class="panel-header" id="panel-header">
+      <div class="panel-header-left">
+        <span class="jade-emblem"></span>
+        <span class="panel-title">院落展陈控制</span>
+      </div>
+      <button class="collapse-btn" id="collapse-btn" aria-label="展开或收起控制面板">▲</button>
+    </div>
+
+    <div class="panel-content">
+      <!-- 太阳角度滑块 -->
+      <div class="control-section">
+        <div class="section-label-row">
+          <span class="section-label">太阳角度（光影方向）</span>
+          <span class="section-value" id="sun-readout">午后三时半 · 倾角 27°</span>
+        </div>
+        <div class="range-wrap">
+          <input type="range" id="slider-sun" min="0" max="100" step="1" value="52" />
+          <div class="range-ticks">
+            <span>初午明光</span>
+            <span>暖阳斜照</span>
+            <span>晚照流金</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- 微风拂动开关 -->
+      <div class="toggle-row">
+        <div class="toggle-meta">
+          <span class="section-label">微风拂动开关</span>
+          <span class="toggle-sub" id="breeze-status">清风徐来 · 排粉丝轻摆</span>
+        </div>
+        <label class="switch" aria-label="微风拂动开关">
+          <input type="checkbox" id="toggle-breeze" checked />
+          <span class="switch-slider"></span>
+        </label>
+      </div>
+
+      <!-- 自动旋转开关 -->
+      <div class="toggle-row">
+        <div class="toggle-meta">
+          <span class="section-label">自动环绕展示</span>
+          <span class="toggle-sub" id="rotate-status">静观细赏 · 手动环绕</span>
+        </div>
+        <label class="switch" aria-label="自动旋转">
+          <input type="checkbox" id="toggle-autorotate" />
+          <span class="switch-slider"></span>
+        </label>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- 视角预设 -->
+      <div class="control-section">
+        <div class="section-label-row">
+          <span class="section-label">典藏视角预设</span>
+          <span class="section-value" id="preset-readout">院落全景</span>
+        </div>
+        <div class="btn-grid-3">
+          <button class="ctrl-btn active" data-preset="overview">院落全景</button>
+          <button class="ctrl-btn" data-preset="waterfall">银瀑特写</button>
+          <button class="ctrl-btn" data-preset="tray">竹匾近景</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <script src="../runtime/museum-runtime-global.js"></script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // 错误捕获与兜底显示
+    // =========================================================================
+    const loadingVeil = document.getElementById('loading-veil');
+    const errorBanner = document.getElementById('error-banner');
+    const errorMsg = document.getElementById('error-msg');
+
+    function showFatalError(err) {
+      console.error(err);
+      if (loadingVeil) loadingVeil.classList.add('hidden');
+      if (errorMsg) errorMsg.textContent = (err && err.message) ? err.message : String(err);
+      if (errorBanner) errorBanner.classList.add('visible');
+    }
+
+    // 确定性伪随机工具（保证沙盘纹样与物件落位每次同样优雅）
+    function createRng(seed) {
+      let s = seed >>> 0;
+      return function () {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        return s / 4294967296;
+      };
+    }
+
+    // 简易平滑 2D 噪声，用于石板矿物纹理、竹纹与泥土层理
+    function hash2(x, y) {
+      const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+      return n - Math.floor(n);
+    }
+    function valueNoise(x, y) {
+      const ix = Math.floor(x);
+      const iy = Math.floor(y);
+      const fx = x - ix;
+      const fy = y - iy;
+      const ux = fx * fx * (3 - 2 * fx);
+      const uy = fy * fy * (3 - 2 * fy);
+      const a = hash2(ix, iy);
+      const b = hash2(ix + 1, iy);
+      const c = hash2(ix, iy + 1);
+      const d = hash2(ix + 1, iy + 1);
+      return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+    }
+    function fbm(x, y, octaves = 4) {
+      let val = 0;
+      let amp = 0.5;
+      let freq = 1;
+      for (let i = 0; i < octaves; i++) {
+        val += amp * valueNoise(x * freq, y * freq);
+        freq *= 2.02;
+        amp *= 0.5;
+      }
+      return val;
+    }
+
+    // =========================================================================
+    // 程序化高精 Canvas 材质贴图工坊
+    // =========================================================================
+
+    // 1. 岭南青石板院落贴图（1024×1024：反照率、凹凸、粗糙度）
+    function createBluestoneTextures() {
+      const size = 1024;
+      const cCol = document.createElement('canvas');
+      const cBump = document.createElement('canvas');
+      const cRough = document.createElement('canvas');
+      cCol.width = cBump.width = cRough.width = size;
+      cCol.height = cBump.height = cRough.height = size;
+
+      const ctxC = cCol.getContext('2d');
+      const ctxB = cBump.getContext('2d');
+      const ctxR = cRough.getContext('2d');
+      const rng = createRng(202615);
+
+      // 砂浆缝底色
+      ctxC.fillStyle = '#5e5a52';
+      ctxC.fillRect(0, 0, size, size);
+      ctxB.fillStyle = '#242424';
+      ctxB.fillRect(0, 0, size, size);
+      ctxR.fillStyle = '#e8e8e8';
+      ctxR.fillRect(0, 0, size, size);
+
+      // 错缝铺装青石板（12 行 × 6 列）
+      const rows = 12;
+      const cols = 6;
+      const rowH = size / rows;
+      const colW = size / cols;
+      const gap = 5.2;
+
+      for (let r = 0; r < rows; r++) {
+        const offset = (r % 2 === 1) ? colW * 0.5 : 0;
+        for (let c = -1; c <= cols; c++) {
+          const jitterW = (rng() - 0.5) * 6;
+          const x0 = c * colW + offset + gap * 0.5 + jitterW * 0.3;
+          const y0 = r * rowH + gap * 0.5;
+          const w = colW - gap;
+          const h = rowH - gap;
+
+          // 每块青石板独特的冷暖青灰基调（阳光下偏暖灰青）
+          const baseLum = 132 + (rng() - 0.5) * 26;
+          const warmShift = (rng() - 0.45) * 14;
+          const red = Math.round(baseLum + warmShift * 0.7 - 3);
+          const grn = Math.round(baseLum + warmShift * 0.35 + 1);
+          const blu = Math.round(baseLum - warmShift * 0.4 + 6);
+
+          // 石板面渐变（轻微边缘风化亮角）
+          const grad = ctxC.createLinearGradient(x0, y0, x0 + w, y0 + h);
+          grad.addColorStop(0, `rgb(${red + 8}, ${grn + 7}, ${blu + 6})`);
+          grad.addColorStop(0.5, `rgb(${red}, ${grn}, ${blu})`);
+          grad.addColorStop(1, `rgb(${red - 9}, ${grn - 8}, ${blu - 6})`);
+          ctxC.fillStyle = grad;
+          ctxC.fillRect(x0, y0, w, h);
+
+          // 石板凹凸面（内高外微微倒角）
+          const bumpBase = Math.round(188 + (rng() - 0.5) * 28);
+          ctxB.fillStyle = `rgb(${bumpBase},${bumpBase},${bumpBase})`;
+          ctxB.fillRect(x0 + 2, y0 + 2, w - 4, h - 4);
+          ctxB.strokeStyle = 'rgb(112,112,112)';
+          ctxB.lineWidth = 3;
+          ctxB.strokeRect(x0 + 1.5, y0 + 1.5, w - 3, h - 3);
+
+          // 粗糙度变化（石面温润微哑光，石缝粗糙）
+          const roughVal = Math.round(168 + (rng() - 0.5) * 34);
+          ctxR.fillStyle = `rgb(${roughVal},${roughVal},${roughVal})`;
+          ctxR.fillRect(x0 + 1, y0 + 1, w - 2, h - 2);
+
+          // 表面矿物斑点与细密手凿痕迹
+          for (let s = 0; s < 38; s++) {
+            const sx = x0 + 4 + rng() * (w - 8);
+            const sy = y0 + 4 + rng() * (h - 8);
+            const sr = 1 + rng() * 3.8;
+            const dark = rng() > 0.45;
+            ctxC.fillStyle = dark
+              ? `rgba(68, 72, 74, ${0.06 + rng() * 0.10})`
+              : `rgba(222, 218, 206, ${0.05 + rng() * 0.09})`;
+            ctxC.beginPath();
+            ctxC.arc(sx, sy, sr, 0, Math.PI * 2);
+            ctxC.fill();
+
+            ctxB.fillStyle = dark ? 'rgba(130,130,130,0.22)' : 'rgba(225,225,225,0.22)';
+            ctxB.fillRect(sx, sy, sr * 1.4, sr * 0.7);
+          }
+
+          // 细微石纹裂隙
+          if (rng() > 0.62) {
+            ctxC.strokeStyle = 'rgba(72, 74, 72, 0.16)';
+            ctxC.lineWidth = 0.8 + rng() * 0.8;
+            ctxC.beginPath();
+            const vx = x0 + rng() * w * 0.7;
+            const vy = y0 + rng() * h;
+            ctxC.moveTo(vx, vy);
+            ctxC.quadraticCurveTo(vx + w * 0.18, vy + (rng() - 0.5) * 14, vx + w * 0.34, vy + (rng() - 0.5) * 16);
+            ctxC.stroke();
+          }
+        }
+      }
+
+      // 外围青石缝里点缀极细腻的岭南干苔丝（贴近墙脚更自然）
+      for (let m = 0; m < 130; m++) {
+        const edgeSide = rng();
+        let mx = rng() * size;
+        let my = rng() * size;
+        if (edgeSide < 0.78) {
+          // 大部分靠近四周石缝
+          if (rng() < 0.5) {
+            my = (rng() < 0.5 ? rng() * 140 : size - rng() * 140);
+          } else {
+            mx = (rng() < 0.5 ? rng() * 140 : size - rng() * 140);
+          }
+        }
+        // 贴合横缝
+        my = Math.round(my / rowH) * rowH + (rng() - 0.5) * 5;
+        const rad = 2.5 + rng() * 7;
+        const mg = ctxC.createRadialGradient(mx, my, 0, mx, my, rad);
+        mg.addColorStop(0, 'rgba(92, 108, 66, 0.42)');
+        mg.addColorStop(1, 'rgba(92, 108, 66, 0)');
+        ctxC.fillStyle = mg;
+        ctxC.beginPath();
+        ctxC.arc(mx, my, rad, 0, Math.PI * 2);
+        ctxC.fill();
+      }
+
+      // 整体日光微尘温润叠加
+      ctxC.fillStyle = 'rgba(232, 214, 184, 0.06)';
+      ctxC.fillRect(0, 0, size, size);
+
+      const map = new THREE.CanvasTexture(cCol);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      map.anisotropy = 8;
+
+      const bumpMap = new THREE.CanvasTexture(cBump);
+      bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+      bumpMap.anisotropy = 8;
+
+      const roughnessMap = new THREE.CanvasTexture(cRough);
+      roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
+      roughnessMap.anisotropy = 8;
+
+      return { map, bumpMap, roughnessMap };
+    }
+
+    // 2. 洁白排粉丝超高精贴图（1024×1024：丝丝分明、高对比丝纹凹凸、自然细缝透明通道）
+    function createPaifenStrandTextures() {
+      const w = 1024;
+      const h = 1024;
+      const cCol = document.createElement('canvas');
+      const cAlpha = document.createElement('canvas');
+      const cBump = document.createElement('canvas');
+      const cRough = document.createElement('canvas');
+      cCol.width = cAlpha.width = cBump.width = cRough.width = w;
+      cCol.height = cAlpha.height = cBump.height = cRough.height = h;
+
+      const ctxC = cCol.getContext('2d');
+      const ctxA = cAlpha.getContext('2d');
+      const ctxB = cBump.getContext('2d');
+      const ctxR = cRough.getContext('2d');
+      const rng = createRng(99815);
+
+      // 透明底：默认黑色（透光缝隙）
+      ctxC.fillStyle = '#ebe5d8';
+      ctxC.fillRect(0, 0, w, h);
+      ctxA.fillStyle = '#000000';
+      ctxA.fillRect(0, 0, w, h);
+      ctxB.fillStyle = '#202020';
+      ctxB.fillRect(0, 0, w, h);
+      ctxR.fillStyle = '#b0b0b0';
+      ctxR.fillRect(0, 0, w, h);
+
+      // 绘制 154 根纤细平行如银丝的合水排粉米粉条
+      const strandCount = 154;
+      const pitch = w / strandCount;
+
+      for (let i = 0; i < strandCount; i++) {
+        // 每 12 根左右留一道极细微的手工分梳透光隙，让午后阳光丝丝穿透
+        if (i > 4 && i < strandCount - 4 && (i % 13 === 6)) continue;
+        const cx = (i + 0.5) * pitch + (rng() - 0.5) * 1.0;
+        const bundleGap = (i % 7 === 3) ? 0.78 : 1.0;
+        const strandW = pitch * (0.76 + rng() * 0.14) * bundleGap;
+
+        // 顶端挂在竹竿上紧实，尾端有极其自然的手工参差轻拂感
+        const tipCutY = h * (0.935 + rng() * 0.062);
+        const waveAmp = 0.7 + rng() * 1.4;
+        const waveFreq = 0.008 + rng() * 0.009;
+        const wavePhase = rng() * Math.PI * 2;
+
+        // 每根米粉细微米白色阶差异（莹润瓷白到微暖米白）
+        const tone = Math.round(244 + rng() * 11);
+        const toneWarm = Math.round(240 + rng() * 11);
+        const toneCool = Math.round(233 + rng() * 11);
+
+        // 分段绘出带微小有机垂坠摆线的米粉丝
+        const segs = 44;
+        const dy = tipCutY / segs;
+
+        // 1) 主丝体（反照率：圆柱光感明暗过渡）
+        for (let pass = 0; pass < 3; pass++) {
+          ctxC.beginPath();
+          for (let s = 0; s <= segs; s++) {
+            const yy = s * dy;
+            const sway = Math.sin(yy * waveFreq + wavePhase) * waveAmp * (yy / h);
+            const xx = cx + sway + (pass === 0 ? -strandW * 0.22 : (pass === 2 ? strandW * 0.22 : 0));
+            if (s === 0) ctxC.moveTo(xx, yy);
+            else ctxC.lineTo(xx, yy);
+          }
+          if (pass === 0) {
+            ctxC.strokeStyle = `rgb(${tone - 18}, ${toneWarm - 20}, ${toneCool - 22})`;
+            ctxC.lineWidth = strandW * 0.95;
+          } else if (pass === 1) {
+            ctxC.strokeStyle = `rgb(${tone}, ${toneWarm}, ${toneCool})`;
+            ctxC.lineWidth = strandW * 0.64;
+          } else {
+            ctxC.strokeStyle = 'rgba(255, 255, 252, 0.88)';
+            ctxC.lineWidth = strandW * 0.28;
+          }
+          ctxC.lineCap = 'round';
+          ctxC.stroke();
+        }
+
+        // 2) Alpha 掩膜（顶部密实、中下部丝丝分明留微缝）
+        ctxA.beginPath();
+        for (let s = 0; s <= segs; s++) {
+          const yy = s * dy;
+          const sway = Math.sin(yy * waveFreq + wavePhase) * waveAmp * (yy / h);
+          const xx = cx + sway;
+          if (s === 0) ctxA.moveTo(xx, yy);
+          else ctxA.lineTo(xx, yy);
+        }
+        ctxA.strokeStyle = '#ffffff';
+        ctxA.lineWidth = strandW * 0.92;
+        ctxA.lineCap = 'round';
+        ctxA.stroke();
+
+        // 3) Bump 高度图（每根丝都是饱满圆润凸棱，侧光下丝丝分明）
+        for (let bpass = 0; bpass < 2; bpass++) {
+          ctxB.beginPath();
+          for (let s = 0; s <= segs; s++) {
+            const yy = s * dy;
+            const sway = Math.sin(yy * waveFreq + wavePhase) * waveAmp * (yy / h);
+            const xx = cx + sway;
+            if (s === 0) ctxB.moveTo(xx, yy);
+            else ctxB.lineTo(xx, yy);
+          }
+          ctxB.strokeStyle = bpass === 0 ? '#a8a8a8' : '#ffffff';
+          ctxB.lineWidth = bpass === 0 ? strandW * 0.92 : strandW * 0.42;
+          ctxB.lineCap = 'round';
+          ctxB.stroke();
+        }
+
+        // 4) Roughness（米粉丝脊部微润丝光，缝隙偏哑光）
+        ctxR.beginPath();
+        for (let s = 0; s <= segs; s++) {
+          const yy = s * dy;
+          const sway = Math.sin(yy * waveFreq + wavePhase) * waveAmp * (yy / h);
+          const xx = cx + sway;
+          if (s === 0) ctxR.moveTo(xx, yy);
+          else ctxR.lineTo(xx, yy);
+        }
+        ctxR.strokeStyle = '#6c6c6c';
+        ctxR.lineWidth = strandW * 0.56;
+        ctxR.stroke();
+      }
+
+      // 顶部（折叠搭在竹竿处 y ∈ [0, 120]）额外压实，保证竹竿上方包裹致密不断裂
+      const topFill = ctxA.createLinearGradient(0, 0, 0, 145);
+      topFill.addColorStop(0, 'rgba(255,255,255,0.96)');
+      topFill.addColorStop(0.65, 'rgba(255,255,255,0.55)');
+      topFill.addColorStop(1, 'rgba(255,255,255,0)');
+      ctxA.fillStyle = topFill;
+      ctxA.fillRect(0, 0, w, 145);
+
+      // 两侧边缘留极细柔边，避免生硬切边
+      const edgeL = ctxA.createLinearGradient(0, 0, 14, 0);
+      edgeL.addColorStop(0, '#000000');
+      edgeL.addColorStop(1, 'rgba(0,0,0,0)');
+      ctxA.fillStyle = edgeL;
+      ctxA.fillRect(0, 0, 14, h);
+
+      const edgeR = ctxA.createLinearGradient(w - 14, 0, w, 0);
+      edgeR.addColorStop(0, 'rgba(0,0,0,0)');
+      edgeR.addColorStop(1, '#000000');
+      ctxA.fillStyle = edgeR;
+      ctxA.fillRect(w - 14, 0, 14, h);
+
+      const map = new THREE.CanvasTexture(cCol);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.anisotropy = 8;
+
+      const alphaMap = new THREE.CanvasTexture(cAlpha);
+      alphaMap.anisotropy = 8;
+
+      const bumpMap = new THREE.CanvasTexture(cBump);
+      bumpMap.anisotropy = 8;
+
+      const roughnessMap = new THREE.CanvasTexture(cRough);
+      roughnessMap.anisotropy = 8;
+
+      return { map, alphaMap, bumpMap, roughnessMap };
+    }
+
+    // 3. 原色晒干竹竿贴图（512×512：暖金原竹纤维 + 竹节焦褐环纹）
+    function createNaturalBambooTextures() {
+      const w = 512;
+      const h = 512;
+      const cCol = document.createElement('canvas');
+      const cBump = document.createElement('canvas');
+      cCol.width = cBump.width = w;
+      cCol.height = cBump.height = h;
+      const ctxC = cCol.getContext('2d');
+      const ctxB = cBump.getContext('2d');
+      const rng = createRng(33015);
+
+      // 暖黄原色晾晒竹底色
+      const baseG = ctxC.createLinearGradient(0, 0, w, 0);
+      baseG.addColorStop(0, '#c8a86a');
+      baseG.addColorStop(0.28, '#dcbf82');
+      baseG.addColorStop(0.55, '#cfb070');
+      baseG.addColorStop(0.82, '#dfc489');
+      baseG.addColorStop(1, '#c8a86a');
+      ctxC.fillStyle = baseG;
+      ctxC.fillRect(0, 0, w, h);
+
+      ctxB.fillStyle = '#808080';
+      ctxB.fillRect(0, 0, w, h);
+
+      // 细密纵向竹纤维丝
+      for (let i = 0; i < 480; i++) {
+        const x = rng() * w;
+        const alpha = 0.05 + rng() * 0.11;
+        ctxC.strokeStyle = rng() > 0.48
+          ? `rgba(128, 92, 38, ${alpha})`
+          : `rgba(250, 236, 198, ${alpha})`;
+        ctxC.lineWidth = 0.6 + rng() * 1.4;
+        ctxC.beginPath();
+        ctxC.moveTo(x, 0);
+        ctxC.lineTo(x + (rng() - 0.5) * 2.5, h);
+        ctxC.stroke();
+
+        ctxB.strokeStyle = rng() > 0.5 ? 'rgba(155,155,155,0.24)' : 'rgba(100,100,100,0.24)';
+        ctxB.lineWidth = 1;
+        ctxB.beginPath();
+        ctxB.moveTo(x, 0);
+        ctxB.lineTo(x, h);
+        ctxB.stroke();
+      }
+
+      // 柔和自然晒干微斑（竹节焦色环改为在 3D 竹竿顶点色上精确对齐）
+      for (let p = 0; p < 110; p++) {
+        const px = rng() * w;
+        const py = rng() * h;
+        const pr = 1 + rng() * 3.5;
+        ctxC.fillStyle = `rgba(114, 82, 34, ${0.05 + rng() * 0.11})`;
+        ctxC.beginPath();
+        ctxC.ellipse(px, py, pr * 0.55, pr * 1.8, 0, 0, Math.PI * 2);
+        ctxC.fill();
+      }
+
+      const map = new THREE.CanvasTexture(cCol);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      map.anisotropy = 8;
+
+      const bumpMap = new THREE.CanvasTexture(cBump);
+      bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+      bumpMap.anisotropy = 8;
+
+      return { map, bumpMap };
+    }
+
+    // 4. 竹匾人字篾编织贴图（1024×1024）
+    function createWovenBambooTrayTextures() {
+      const size = 1024;
+      const cCol = document.createElement('canvas');
+      const cBump = document.createElement('canvas');
+      cCol.width = cBump.width = size;
+      cCol.height = cBump.height = size;
+      const ctxC = cCol.getContext('2d');
+      const ctxB = cBump.getContext('2d');
+      const rng = createRng(77415);
+
+      ctxC.fillStyle = '#8b6836';
+      ctxC.fillRect(0, 0, size, size);
+      ctxB.fillStyle = '#303030';
+      ctxB.fillRect(0, 0, size, size);
+
+      const cell = 16;
+      const cols = Math.ceil(size / cell);
+      const rows = Math.ceil(size / cell);
+
+      // 二压二斜纹（人字竹篾编织）
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const phase = ((c + r) % 4 + 4) % 4;
+          const horizTop = phase < 2;
+          const x = c * cell;
+          const y = r * cell;
+          const shade = (rng() - 0.5) * 14;
+
+          if (horizTop) {
+            const g = ctxC.createLinearGradient(x, y, x, y + cell);
+            g.addColorStop(0, `rgb(${176 + shade}, ${136 + shade}, ${76 + shade})`);
+            g.addColorStop(0.5, `rgb(${216 + shade}, ${179 + shade}, ${112 + shade})`);
+            g.addColorStop(1, `rgb(${168 + shade}, ${128 + shade}, ${70 + shade})`);
+            ctxC.fillStyle = g;
+            ctxC.fillRect(x, y + 1, cell, cell - 2);
+
+            // 交叉压边暗影
+            const endShadow = phase === 0 ? x : x + cell - 3.5;
+            ctxC.fillStyle = 'rgba(68, 42, 16, 0.34)';
+            ctxC.fillRect(endShadow, y + 1, 3.5, cell - 2);
+
+            ctxB.fillStyle = '#d6d6d6';
+            ctxB.fillRect(x + 1, y + 2, cell - 2, cell - 4);
+          } else {
+            const g = ctxC.createLinearGradient(x, y, x + cell, y);
+            g.addColorStop(0, `rgb(${164 + shade}, ${125 + shade}, ${68 + shade})`);
+            g.addColorStop(0.5, `rgb(${205 + shade}, ${166 + shade}, ${99 + shade})`);
+            g.addColorStop(1, `rgb(${158 + shade}, ${120 + shade}, ${64 + shade})`);
+            ctxC.fillStyle = g;
+            ctxC.fillRect(x + 1, y, cell - 2, cell);
+
+            const endShadow = phase === 2 ? y : y + cell - 3.5;
+            ctxC.fillStyle = 'rgba(68, 42, 16, 0.34)';
+            ctxC.fillRect(x + 1, endShadow, cell - 2, 3.5);
+
+            ctxB.fillStyle = '#b6b6b6';
+            ctxB.fillRect(x + 2, y + 1, cell - 4, cell - 2);
+          }
+        }
+      }
+
+      const map = new THREE.CanvasTexture(cCol);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      map.anisotropy = 8;
+
+      const bumpMap = new THREE.CanvasTexture(cBump);
+      bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+      bumpMap.anisotropy = 8;
+
+      return { map, bumpMap };
+    }
+
+    // 5. 岭南青砖矮墙贴图（1024×512）
+    function createLingnanBrickTextures() {
+      const w = 1024;
+      const h = 512;
+      const cCol = document.createElement('canvas');
+      const cBump = document.createElement('canvas');
+      cCol.width = cBump.width = w;
+      cCol.height = cBump.height = h;
+      const ctxC = cCol.getContext('2d');
+      const ctxB = cBump.getContext('2d');
+      const rng = createRng(44115);
+
+      ctxC.fillStyle = '#bcb5a6'; // 石灰砂浆
+      ctxC.fillRect(0, 0, w, h);
+      ctxB.fillStyle = '#383838';
+      ctxB.fillRect(0, 0, w, h);
+
+      const rows = 14;
+      const cols = 12;
+      const bh = h / rows;
+      const bw = w / cols;
+      const mortar = 4;
+
+      for (let r = 0; r < rows; r++) {
+        const shift = (r % 2) * bw * 0.5;
+        for (let c = -1; c <= cols; c++) {
+          const x = c * bw + shift + mortar * 0.5;
+          const y = r * bh + mortar * 0.5;
+          const rw = bw - mortar;
+          const rh = bh - mortar;
+
+          const base = 98 + (rng() - 0.5) * 28;
+          const warm = (rng() - 0.5) * 10;
+          ctxC.fillStyle = `rgb(${Math.round(base + warm - 4)}, ${Math.round(base + warm * 0.5 + 1)}, ${Math.round(base - warm * 0.4 + 8)})`;
+          ctxC.fillRect(x, y, rw, rh);
+
+          // 砖面微风化颗粒
+          for (let k = 0; k < 10; k++) {
+            ctxC.fillStyle = rng() > 0.5 ? 'rgba(46,52,58,0.12)' : 'rgba(210,208,200,0.09)';
+            ctxC.fillRect(x + rng() * rw, y + rng() * rh, 3 + rng() * 6, 2 + rng() * 4);
+          }
+
+          const bv = Math.round(186 + (rng() - 0.5) * 32);
+          ctxB.fillStyle = `rgb(${bv},${bv},${bv})`;
+          ctxB.fillRect(x + 1, y + 1, rw - 2, rh - 2);
+        }
+      }
+
+      const map = new THREE.CanvasTexture(cCol);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      map.anisotropy = 8;
+
+      const bumpMap = new THREE.CanvasTexture(cBump);
+      bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+      bumpMap.anisotropy = 8;
+
+      return { map, bumpMap };
+    }
+
+    // 6. 暖色核桃/杉木展台木纹贴图（512×512）
+    function createWoodTextures(baseHex = '#5d3e28', grainHex = '#3a2415') {
+      const size = 512;
+      const cCol = document.createElement('canvas');
+      const cBump = document.createElement('canvas');
+      cCol.width = cBump.width = size;
+      cCol.height = cBump.height = size;
+      const ctxC = cCol.getContext('2d');
+      const ctxB = cBump.getContext('2d');
+      const rng = createRng(55215);
+
+      ctxC.fillStyle = baseHex;
+      ctxC.fillRect(0, 0, size, size);
+      ctxB.fillStyle = '#808080';
+      ctxB.fillRect(0, 0, size, size);
+
+      for (let i = 0; i < 340; i++) {
+        const y = rng() * size;
+        ctxC.strokeStyle = grainHex;
+        ctxC.globalAlpha = 0.08 + rng() * 0.16;
+        ctxC.lineWidth = 0.8 + rng() * 2.2;
+        ctxC.beginPath();
+        ctxC.moveTo(0, y);
+        ctxC.bezierCurveTo(
+          size * 0.33, y + (rng() - 0.5) * 12,
+          size * 0.66, y + (rng() - 0.5) * 12,
+          size, y + (rng() - 0.5) * 6
+        );
+        ctxC.stroke();
+
+        ctxB.strokeStyle = rng() > 0.5 ? 'rgba(170,170,170,0.22)' : 'rgba(92,92,92,0.22)';
+        ctxB.lineWidth = 1.2;
+        ctxB.beginPath();
+        ctxB.moveTo(0, y);
+        ctxB.lineTo(size, y);
+        ctxB.stroke();
+      }
+      ctxC.globalAlpha = 1;
+
+      const map = new THREE.CanvasTexture(cCol);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      map.anisotropy = 4;
+
+      const bumpMap = new THREE.CanvasTexture(cBump);
+      bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+      bumpMap.anisotropy = 4;
+
+      return { map, bumpMap };
+    }
+
+    // 7. 沙盘侧剖面层理土石贴图
+    function createDioramaSoilTexture() {
+      const w = 512;
+      const h = 256;
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d');
+      const rng = createRng(66315);
+
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#78736a');
+      g.addColorStop(0.24, '#8a7a62');
+      g.addColorStop(0.62, '#6d5841');
+      g.addColorStop(1, '#4f3e2d');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+
+      for (let i = 0; i < 650; i++) {
+        const x = rng() * w;
+        const y = rng() * h;
+        const rx = 2 + rng() * 14;
+        const ry = 1 + rng() * 3.5;
+        ctx.fillStyle = rng() > 0.5 ? 'rgba(42,32,22,0.16)' : 'rgba(195,180,152,0.14)';
+        ctx.beginPath();
+        ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const map = new THREE.CanvasTexture(c);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      return map;
+    }
+
+    // 8. 展台正面镌刻黄铜铭牌贴图（1024×256）
+    function createBrassPlaqueTexture() {
+      const w = 1024;
+      const h = 256;
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d');
+
+      const g = ctx.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, '#c89e52');
+      g.addColorStop(0.35, '#e5c47c');
+      g.addColorStop(0.55, '#cca154');
+      g.addColorStop(0.85, '#dfbc72');
+      g.addColorStop(1, '#b58a40');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+
+      // 细拉丝金属纹理
+      for (let y = 0; y < h; y += 2) {
+        ctx.fillStyle = y % 4 === 0 ? 'rgba(255,248,220,0.06)' : 'rgba(72,48,14,0.05)';
+        ctx.fillRect(0, y, w, 1);
+      }
+
+      // 内嵌回纹细框
+      ctx.strokeStyle = 'rgba(72, 46, 14, 0.72)';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(20, 20, w - 40, h - 40);
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(30, 30, w - 60, h - 60);
+
+      // 镌刻宋体标题与副题
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#3a240a';
+      ctx.font = '600 54px "Songti SC", "STSong", "Noto Serif SC", "SimSun", serif';
+      ctx.fillText('信宜合水排粉 · 农家晒粉院落', w / 2, h * 0.44);
+
+      ctx.fillStyle = 'rgba(66, 42, 12, 0.84)';
+      ctx.font = '500 22px "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.fillText('YUNSHANG DOUZHOU  ·  TRADITIONAL LINGNAN RICE VERMICELLI COURTYARD', w / 2, h * 0.72);
+
+      const map = new THREE.CanvasTexture(c);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.anisotropy = 8;
+      return map;
+    }
+
+    // 9. 干排粉饼专用紧致微丝贴图（用于竹匾里的成品干排粉饼）
+    function createDriedCakeStrandTexture() {
+      const size = 512;
+      const cCol = document.createElement('canvas');
+      const cBump = document.createElement('canvas');
+      cCol.width = cBump.width = size;
+      cCol.height = cBump.height = size;
+      const ctxC = cCol.getContext('2d');
+      const ctxB = cBump.getContext('2d');
+      const rng = createRng(88415);
+
+      ctxC.fillStyle = '#f5f0e5';
+      ctxC.fillRect(0, 0, size, size);
+      ctxB.fillStyle = '#606060';
+      ctxB.fillRect(0, 0, size, size);
+
+      const lines = 110;
+      const step = size / lines;
+      for (let i = 0; i < lines; i++) {
+        const x = (i + 0.5) * step;
+        const lum = Math.round(238 + rng() * 16);
+        ctxC.strokeStyle = `rgb(${lum}, ${lum - 4}, ${lum - 11})`;
+        ctxC.lineWidth = step * 0.72;
+        ctxC.beginPath();
+        ctxC.moveTo(x, 0);
+        for (let y = 32; y <= size; y += 32) {
+          ctxC.lineTo(x + Math.sin(y * 0.04 + i) * 1.1, y);
+        }
+        ctxC.stroke();
+
+        // 暗缝
+        ctxC.strokeStyle = 'rgba(155, 146, 128, 0.36)';
+        ctxC.lineWidth = step * 0.18;
+        ctxC.beginPath();
+        ctxC.moveTo(x + step * 0.45, 0);
+        ctxC.lineTo(x + step * 0.45, size);
+        ctxC.stroke();
+
+        // 凹凸脊
+        ctxB.strokeStyle = '#ececec';
+        ctxB.lineWidth = step * 0.62;
+        ctxB.beginPath();
+        ctxB.moveTo(x, 0);
+        ctxB.lineTo(x, size);
+        ctxB.stroke();
+      }
+
+      const map = new THREE.CanvasTexture(cCol);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      map.anisotropy = 8;
+
+      const bumpMap = new THREE.CanvasTexture(cBump);
+      bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+      bumpMap.anisotropy = 8;
+
+      return { map, bumpMap };
+    }
+
+    // 10. 柔光微粒贴图（用于午后阳光浮尘）
+    function createSoftGlowSpriteTexture() {
+      const size = 64;
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+      g.addColorStop(0, 'rgba(255, 248, 224, 1)');
+      g.addColorStop(0.35, 'rgba(255, 228, 168, 0.72)');
+      g.addColorStop(1, 'rgba(255, 210, 128, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, size, size);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // =========================================================================
+    // 精密几何构造器：带真实竹节的竹竿、麻绳捆扎、双面垂落排粉帘、干排粉饼
+    // =========================================================================
+
+    // 生成真实带竹节隆起、精准对齐竹节焦痕顶点色与自然锥度的竹竿几何（底在 y=0，顶在 y=length）
+    function createBambooPoleGeometry(length, rBottom, rTop, nodeCount = 6, radialSegs = 14) {
+      const profile = [];
+      const rowShades = [];
+      const steps = Math.max(nodeCount * 8, 28);
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const y = t * length;
+        let r = THREE.MathUtils.lerp(rBottom, rTop, t);
+        let shadeR = 1.0;
+        let shadeG = 0.99;
+        let shadeB = 0.97;
+
+        // 在每个竹节位置雕刻双环隆起、节间微凹与对齐焦褐节纹
+        const nodePos = t * nodeCount;
+        const frac = nodePos - Math.floor(nodePos);
+        const distToNode = Math.min(frac, 1 - frac);
+        if (t > 0.03 && t < 0.97) {
+          r *= 1.0 - 0.03 * Math.sin(frac * Math.PI);
+          if (distToNode < 0.075) {
+            const ridge = Math.cos((distToNode / 0.075) * Math.PI * 0.5);
+            const groove = distToNode < 0.018 ? -0.055 : 0.0;
+            r *= 1.0 + 0.13 * ridge * ridge + groove;
+            const darken = distToNode < 0.022 ? 0.36 : 0.16 * ridge;
+            shadeR = 1.0 - darken * 0.85;
+            shadeG = 0.99 - darken * 1.02;
+            shadeB = 0.97 - darken * 1.18;
+          }
+        }
+        profile.push(new THREE.Vector2(r, y));
+        rowShades.push([shadeR, shadeG, shadeB]);
+      }
+      const geo = new THREE.LatheGeometry(profile, radialSegs);
+      const posAttr = geo.attributes.position;
+      const colors = new Float32Array(posAttr.count * 3);
+      const ptsPerProfile = steps + 1;
+      for (let v = 0; v < posAttr.count; v++) {
+        const rowIdx = v % ptsPerProfile;
+        const sc = rowShades[rowIdx];
+        colors[v * 3] = sc[0];
+        colors[v * 3 + 1] = sc[1];
+        colors[v * 3 + 2] = sc[2];
+      }
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    // 便捷摆放两点之间的竹竿
+    function createBambooSegmentBetween(pA, pB, rBottom, rTop, nodeCount, material) {
+      const dir = new THREE.Vector3().subVectors(pB, pA);
+      const len = dir.length();
+      const geo = createBambooPoleGeometry(len, rBottom, rTop, nodeCount, 14);
+      const mesh = new THREE.Mesh(geo, material);
+      mesh.position.copy(pA);
+      const up = new THREE.Vector3(0, 1, 0);
+      mesh.quaternion.setFromUnitVectors(up, dir.normalize());
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      return mesh;
+    }
+
+    // 麻绳交叉捆扎结（包裹在竹竿交汇点）
+    function createHempLashing(center, radius, ropeMat) {
+      const g = new THREE.Group();
+      g.position.copy(center);
+      const angles = [
+        [0.42, 0.0, 0.35],
+        [-0.42, 0.0, -0.35],
+        [0.12, 0.45, 0.95],
+        [-0.12, -0.45, -0.95],
+        [Math.PI * 0.5, 0.15, 0.0]
+      ];
+      for (const [rx, ry, rz] of angles) {
+        const torus = new THREE.Mesh(
+          new THREE.TorusGeometry(radius, radius * 0.18, 7, 18),
+          ropeMat
+        );
+        torus.rotation.set(rx, ry, rz);
+        torus.castShadow = true;
+        torus.receiveShadow = true;
+        g.add(torus);
+      }
+      return g;
+    }
+
+    // 构建单匹搭挂在横竹竿上的双面垂落排粉帘（顶部弧形包覆竹竿 + 前后双幅丝帘）
+    function createPaifenCurtainMesh(width, dropLen, poleRadius, material, seedPhase) {
+      const segX = 8;
+      const segDrop = 22;
+      const segArch = 7; // 顶部绕竹竿 180° 弧段
+      // 完整截面路径从前帘底端 -> 沿前帘升至竹竿前缘 -> 越过竹竿顶部弧面 -> 沿后帘垂落至底端
+      const totalV = segDrop + segArch + segDrop;
+      const cols = segX + 1;
+      const rows = totalV + 1;
+
+      const positions = new Float32Array(cols * rows * 3);
+      const uvs = new Float32Array(cols * rows * 2);
+      const weights = new Float32Array(cols * rows);     // 0=竹竿固定区，1=帘尾自由摆动区
+      const sideSign = new Float32Array(cols * rows);    // +1前幅，-1后幅，0顶弧
+      const thinness = new Float32Array(cols * rows);    // 透光薄度因子（给着色器模拟斜阳穿透）
+      const indices = [];
+
+      const archR = poleRadius + 0.007;
+      let ptr3 = 0;
+      let ptr2 = 0;
+      let ptr1 = 0;
+
+      for (let r = 0; r < rows; r++) {
+        let y = 0;
+        let z = 0;
+        let vTex = 0;
+        let weight = 0;
+        let sgn = 0;
+        let thin = 0.25;
+
+        if (r <= segDrop) {
+          // 前幅：r=0 在底部，r=segDrop 在竹竿前侧 (y=0, z=+archR)
+          const tFromTop = (segDrop - r) / segDrop; // 0 在竹竿，1 在帘尾
+          y = -tFromTop * dropLen;
+          // 轻微自然垂褶外张
+          z = archR + Math.sin(tFromTop * Math.PI * 0.85) * 0.014;
+          vTex = 0.08 + tFromTop * 0.92;
+          weight = Math.pow(tFromTop, 1.55);
+          sgn = 1;
+          thin = 0.32 + 0.68 * Math.pow(tFromTop, 0.85);
+        } else if (r < segDrop + segArch) {
+          // 竹竿顶部半圆包覆弧面
+          const aIdx = r - segDrop;
+          const theta = (aIdx / segArch) * Math.PI; // 0 (前+Z) -> PI (后-Z)
+          y = Math.sin(theta) * archR;
+          z = Math.cos(theta) * archR;
+          vTex = 0.02 + Math.abs(Math.cos(theta)) * 0.06;
+          weight = 0.0;
+          sgn = 0;
+          thin = 0.22;
+        } else {
+          // 后幅：r=segDrop+segArch 在竹竿后侧 (y=0, z=-archR)，r=totalV 在帘尾
+          const tFromTop = (r - (segDrop + segArch)) / segDrop;
+          y = -tFromTop * dropLen;
+          z = -archR - Math.sin(tFromTop * Math.PI * 0.85) * 0.014;
+          vTex = 0.08 + tFromTop * 0.92;
+          weight = Math.pow(tFromTop, 1.55);
+          sgn = -1;
+          thin = 0.32 + 0.68 * Math.pow(tFromTop, 0.85);
+        }
+
+        for (let c = 0; c < cols; c++) {
+          const u = c / segX;
+          // 下端微幅轻柔收窄 2%，贴合米粉自然垂坠形态
+          const taper = 1.0 - 0.022 * weight;
+          const x = (u - 0.5) * width * taper;
+          // 微小手工帘面浅波褶
+          const pleat = Math.sin(u * Math.PI * 3.0 + seedPhase) * 0.008 * weight;
+
+          positions[ptr3] = x;
+          positions[ptr3 + 1] = y;
+          positions[ptr3 + 2] = z + pleat;
+          ptr3 += 3;
+
+          uvs[ptr2] = u;
+          uvs[ptr2 + 1] = 1.0 - vTex; // 纹理顶对应竹竿，底对应垂尾
+          ptr2 += 2;
+
+          weights[ptr1] = weight;
+          sideSign[ptr1] = sgn;
+          thinness[ptr1] = thin;
+          ptr1 += 1;
+        }
+      }
+
+      for (let r = 0; r < rows - 1; r++) {
+        for (let c = 0; c < cols - 1; c++) {
+          const a = r * cols + c;
+          const b = a + 1;
+          const d = (r + 1) * cols + c;
+          const e = d + 1;
+          indices.push(a, b, d, b, e, d);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      geo.setAttribute('aThinness', new THREE.BufferAttribute(thinness, 1));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+
+      const mesh = new THREE.Mesh(geo, material);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+
+      return {
+        mesh,
+        geo,
+        basePositions: new Float32Array(positions),
+        weights,
+        sideSign,
+        dropLen,
+        seedPhase
+      };
+    }
+
+    // 干排粉饼雕塑几何（传统合水折叠长方枕状干粉饼，两端圆润折叠，表面细丝浮雕）
+    function createDriedPaifenCakeGeometry() {
+      const geo = new THREE.BoxGeometry(0.24, 0.056, 0.145, 16, 6, 10);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        let x = pos.getX(i);
+        let y = pos.getY(i);
+        let z = pos.getZ(i);
+
+        const nx = x / 0.12;  // [-1, 1]
+        const nz = z / 0.0725;
+        // 柔软枕状圆角包鼓 + 轻度中腰束折感
+        const edgeRound = Math.max(0.25, 1.0 - 0.34 * nx * nx - 0.24 * nz * nz);
+        const waist = 1.0 - 0.08 * Math.exp(-nx * nx * 6.0);
+        // 顶面轻微弧拱，两端折耳微翘
+        const archY = Math.cos(nx * Math.PI * 0.45) * 0.011;
+        // 沿 X 轴形成极微细的排粉成束纵棱
+        const rib = Math.sin(nz * Math.PI * 7.0) * 0.0022;
+
+        y = y * edgeRound + archY + (y > 0 ? rib : 0);
+        z = z * waist * (1.0 - 0.10 * nx * nx);
+        pos.setXYZ(i, x, y, z);
+      }
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    // =========================================================================
+    // 主初始化入口
+    // =========================================================================
+    function initExhibition() {
+      const container = document.getElementById('canvas-container');
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+
+      // 渲染器
+      const renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        powerPreference: 'high-performance'
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(width, height);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.05;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      // 场景与温暖午后轻雾
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0xe6dcc8, 0.0072);
+
+      // 透视相机（初始典藏全景机位）
+      const camera = new THREE.PerspectiveCamera(40, width / height, 0.15, 240);
+      camera.position.set(8.6, 5.4, 9.4);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.target.set(-0.05, 1.38, 0.25);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.058;
+      controls.minDistance = 2.2;
+      controls.maxDistance = 26.0;
+      controls.maxPolarAngle = Math.PI * 0.485; // 防止钻入青石台底
+      controls.minPolarAngle = 0.12;
+      controls.autoRotate = false;
+      controls.autoRotateSpeed = 0.55;
+      controls.update();
+
+      // =====================================================================
+      // 1. 程序化晴暖午后环境贴图（PMREMGenerator）
+      // =====================================================================
+      const pmremGenerator = new THREE.PMREMGenerator(renderer);
+      const envScene = new THREE.Scene();
+      // 天穹柔和渐变球
+      const envSkyMat = new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        uniforms: {
+          uTop: { value: new THREE.Color(0x5b8fc4) },
+          uHorizon: { value: new THREE.Color(0xf6dfb8) },
+          uGround: { value: new THREE.Color(0x887c6a) }
+        },
+        vertexShader: `
+          varying vec3 vDir;
+          void main() {
+            vDir = normalize(position);
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uTop;
+          uniform vec3 uHorizon;
+          uniform vec3 uGround;
+          varying vec3 vDir;
+          void main() {
+            float y = vDir.y;
+            vec3 col = y >= 0.0
+              ? mix(uHorizon, uTop, pow(y, 0.55))
+              : mix(uHorizon * 0.72, uGround, pow(-y, 0.5));
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `
+      });
+      envScene.add(new THREE.Mesh(new THREE.SphereGeometry(20, 24, 16), envSkyMat));
+      // 模拟午后暖阳高光反射板
+      const sunPanel = new THREE.Mesh(
+        new THREE.PlaneGeometry(8, 8),
+        new THREE.MeshBasicMaterial({ color: 0xffe6b3, side: THREE.DoubleSide })
+      );
+      sunPanel.position.set(-11, 7, -4);
+      sunPanel.lookAt(0, 0, 0);
+      envScene.add(sunPanel);
+      const envRT = pmremGenerator.fromScene(envScene, 0.04);
+      scene.environment = envRT.texture;
+      scene.environmentIntensity = 0.72;
+      pmremGenerator.dispose();
+
+      // =====================================================================
+      // 2. 晴朗温暖的午后天空穹顶（含随滑块联动的太阳光晕）
+      // =====================================================================
+      const skyUniforms = {
+        uSunDir: { value: new THREE.Vector3(-0.85, 0.45, -0.32).normalize() },
+        uZenithColor: { value: new THREE.Color(0x4f84be) },
+        uHorizonColor: { value: new THREE.Color(0xf4dec0) },
+        uGroundColor: { value: new THREE.Color(0xcabca6) },
+        uSunDiscColor: { value: new THREE.Color(0xfff4d4) }
+      };
+
+      const skyMat = new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        uniforms: skyUniforms,
+        vertexShader: `
+          varying vec3 vWorldDir;
+          void main() {
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vWorldDir = normalize(wp.xyz);
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uSunDir;
+          uniform vec3 uZenithColor;
+          uniform vec3 uHorizonColor;
+          uniform vec3 uGroundColor;
+          uniform vec3 uSunDiscColor;
+          varying vec3 vWorldDir;
+          void main() {
+            vec3 dir = normalize(vWorldDir);
+            float h = dir.y;
+            vec3 sky;
+            if (h >= 0.0) {
+              sky = mix(uHorizonColor, uZenithColor, pow(h, 0.56));
+            } else {
+              sky = mix(uHorizonColor * 0.92, uGroundColor, pow(clamp(-h * 2.4, 0.0, 1.0), 0.7));
+            }
+            // 太阳方向大气暖辉 + 太阳光盘
+            float sunCos = max(dot(dir, normalize(uSunDir)), 0.0);
+            float haloWide = pow(sunCos, 6.0) * 0.34;
+            float haloMid = pow(sunCos, 42.0) * 0.55;
+            float sunDisc = smoothstep(0.9986, 0.9996, sunCos) * 1.45;
+            sky += uSunDiscColor * (haloWide + haloMid + sunDisc);
+
+            // 远方柔和丝状淡白云
+            float cloudBand = smoothstep(0.05, 0.32, h) * (1.0 - smoothstep(0.32, 0.65, h));
+            float wisp = sin(dir.x * 7.5 + dir.z * 5.2) * cos(dir.z * 9.1 - dir.x * 4.4);
+            float cloud = smoothstep(0.35, 0.85, wisp * 0.5 + 0.5) * cloudBand * 0.14;
+            sky = mix(sky, vec3(1.0, 0.97, 0.92), cloud);
+
+            gl_FragColor = vec4(sky, 1.0);
+          }
+        `
+      });
+      const skyDome = new THREE.Mesh(new THREE.SphereGeometry(125, 48, 32), skyMat);
+      scene.add(skyDome);
+
+      // 远处柔化托底微光舞台环（避免沙盘在空中孤立无依）
+      const floorAuraMat = new THREE.MeshBasicMaterial({
+        color: 0xd9cbb5,
+        transparent: true,
+        opacity: 0.28,
+        depthWrite: false
+      });
+      const floorAura = new THREE.Mesh(new THREE.CircleGeometry(14.5, 64), floorAuraMat);
+      floorAura.rotation.x = -Math.PI / 2;
+      floorAura.position.y = -1.045;
+      scene.add(floorAura);
+
+      // =====================================================================
+      // 3. 光照系统（温暖午后斜阳主光 + 天地环境光 + 柔和补光）
+      // =====================================================================
+      const hemiLight = new THREE.HemisphereLight(0xc2dff9, 0x9b8667, 0.82);
+      scene.add(hemiLight);
+
+      const sunLight = new THREE.DirectionalLight(0xffdfb0, 3.25);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.set(2048, 2048);
+      sunLight.shadow.camera.left = -8.6;
+      sunLight.shadow.camera.right = 8.6;
+      sunLight.shadow.camera.top = 8.6;
+      sunLight.shadow.camera.bottom = -8.6;
+      sunLight.shadow.camera.near = 1.5;
+      sunLight.shadow.camera.far = 42.0;
+      sunLight.shadow.bias = -0.00038;
+      sunLight.shadow.normalBias = 0.016;
+      scene.add(sunLight);
+      scene.add(sunLight.target);
+
+      // 对向柔和天光补光（柔化阴影区青石板纹理细节）
+      const fillLight = new THREE.DirectionalLight(0x9fc2e8, 0.52);
+      fillLight.position.set(10, 7, 9);
+      scene.add(fillLight);
+
+      // 排粉晾晒廊道内细微暖白漫反射反弹光
+      const courtyardBounceLight = new THREE.PointLight(0xfff0d4, 1.15, 11.5, 1.6);
+      courtyardBounceLight.position.set(0.2, 1.7, -0.7);
+      scene.add(courtyardBounceLight);
+
+      // =====================================================================
+      // 4. 材质库实例化
+      // =====================================================================
+      const bluestoneTex = createBluestoneTextures();
+      const paifenTex = createPaifenStrandTextures();
+      const bambooTex = createNaturalBambooTextures();
+      const trayTex = createWovenBambooTrayTextures();
+      const brickTex = createLingnanBrickTextures();
+      const walnutTex = createWoodTextures('#573924', '#311e11');
+      const cedarTex = createWoodTextures('#8e643f', '#593b21');
+      const soilTex = createDioramaSoilTexture();
+      const plaqueTex = createBrassPlaqueTexture();
+      const driedCakeTex = createDriedCakeStrandTexture();
+
+      // 青石板材质（比例精细为 1.0m×0.5m 岭南青石条板，高清晰承接修长光影）
+      bluestoneTex.map.repeat.set(2.0, 2.0);
+      bluestoneTex.bumpMap.repeat.set(2.0, 2.0);
+      bluestoneTex.roughnessMap.repeat.set(2.0, 2.0);
+      const bluestoneMat = new THREE.MeshStandardMaterial({
+        map: bluestoneTex.map,
+        bumpMap: bluestoneTex.bumpMap,
+        bumpScale: 0.026,
+        roughnessMap: bluestoneTex.roughnessMap,
+        roughness: 0.78,
+        metalness: 0.04
+      });
+
+      // 麻石路缘与柱础材质
+      const graniteMat = new THREE.MeshStandardMaterial({
+        color: 0x9b988e,
+        bumpMap: bluestoneTex.bumpMap,
+        bumpScale: 0.018,
+        roughness: 0.84,
+        metalness: 0.03
+      });
+
+      // 沙盘原木核桃边框材质
+      const walnutFrameMat = new THREE.MeshStandardMaterial({
+        map: walnutTex.map,
+        bumpMap: walnutTex.bumpMap,
+        bumpScale: 0.012,
+        roughness: 0.52,
+        metalness: 0.06
+      });
+
+      // 农家老杉木材质（木凳、托架）
+      const rusticWoodMat = new THREE.MeshStandardMaterial({
+        map: cedarTex.map,
+        bumpMap: cedarTex.bumpMap,
+        bumpScale: 0.018,
+        roughness: 0.74,
+        metalness: 0.02
+      });
+
+      // 沙盘侧切土石材质
+      const soilMat = new THREE.MeshStandardMaterial({
+        map: soilTex,
+        roughness: 0.94,
+        metalness: 0.0
+      });
+
+      // 镌刻黄铜铭牌材质
+      const brassPlaqueMat = new THREE.MeshStandardMaterial({
+        map: plaqueTex,
+        roughness: 0.34,
+        metalness: 0.76
+      });
+      const brassTrimMat = new THREE.MeshStandardMaterial({
+        color: 0xc99c4e,
+        roughness: 0.28,
+        metalness: 0.84
+      });
+
+      // 原色竹竿材质（配合顶点色精准呈现每道竹节焦环）
+      const bambooMat = new THREE.MeshPhysicalMaterial({
+        map: bambooTex.map,
+        bumpMap: bambooTex.bumpMap,
+        bumpScale: 0.022,
+        roughness: 0.44,
+        metalness: 0.02,
+        clearcoat: 0.22,
+        clearcoatRoughness: 0.48,
+        vertexColors: true
+      });
+
+      // 麻绳绑扎材质
+      const hempRopeMat = new THREE.MeshStandardMaterial({
+        color: 0x9d7c4e,
+        roughness: 0.92,
+        metalness: 0.0
+      });
+
+      // 洁白排粉丝绸光感 + 午后斜阳逆光穿透透射材质
+      const paifenShaderUniforms = {
+        uSunDir: { value: new THREE.Vector3(-0.85, 0.45, -0.32).normalize() },
+        uSunGlowColor: { value: new THREE.Color(0xffe4b2) },
+        uSunTransPower: { value: 0.82 }
+      };
+
+      const paifenCurtainMat = new THREE.MeshPhysicalMaterial({
+        color: 0xfdfbf6,
+        map: paifenTex.map,
+        alphaMap: paifenTex.alphaMap,
+        alphaTest: 0.36,
+        bumpMap: paifenTex.bumpMap,
+        bumpScale: 0.036,
+        roughnessMap: paifenTex.roughnessMap,
+        roughness: 0.42,
+        metalness: 0.0,
+        sheen: 0.65,
+        sheenRoughness: 0.42,
+        sheenColor: new THREE.Color(0xfff5e2),
+        side: THREE.DoubleSide
+      });
+
+      // 注入温暖午后斜阳穿透米粉丝的次表面逆光柔辉
+      paifenCurtainMat.onBeforeCompile = (shader) => {
+        shader.uniforms.uSunDir = paifenShaderUniforms.uSunDir;
+        shader.uniforms.uSunGlowColor = paifenShaderUniforms.uSunGlowColor;
+        shader.uniforms.uSunTransPower = paifenShaderUniforms.uSunTransPower;
+
+        shader.vertexShader = shader.vertexShader
+          .replace(
+            '#include <common>',
+            `#include <common>
+            attribute float aThinness;
+            varying vec3 vPaifenWorldPos;
+            varying vec3 vPaifenWorldNormal;
+            varying float vPaifenThinness;`
+          )
+          .replace(
+            '#include <project_vertex>',
+            `#include <project_vertex>
+            vec4 paifenWp = modelMatrix * vec4(transformed, 1.0);
+            vPaifenWorldPos = paifenWp.xyz;
+            vPaifenWorldNormal = normalize(mat3(modelMatrix) * objectNormal);
+            vPaifenThinness = aThinness;`
+          );
+
+        shader.fragmentShader = shader.fragmentShader
+          .replace(
+            '#include <common>',
+            `#include <common>
+            uniform vec3 uSunDir;
+            uniform vec3 uSunGlowColor;
+            uniform float uSunTransPower;
+            varying vec3 vPaifenWorldPos;
+            varying vec3 vPaifenWorldNormal;
+            varying float vPaifenThinness;`
+          )
+          .replace(
+            '#include <opaque_fragment>',
+            `vec3 pViewDir = normalize(cameraPosition - vPaifenWorldPos);
+            vec3 pSunDir = normalize(uSunDir);
+            vec3 pNormal = normalize(vPaifenWorldNormal);
+            float forwardScatter = pow(clamp(dot(pViewDir, -pSunDir), 0.0, 1.0), 2.3);
+            float sideGlint = pow(1.0 - abs(dot(pNormal, pViewDir)), 1.5);
+            float sunGrazing = clamp(0.45 + 0.55 * abs(dot(pNormal, pSunDir)), 0.0, 1.0);
+            float glowStrength = (0.14 + 0.52 * forwardScatter + 0.18 * sideGlint) * sunGrazing * uSunTransPower * vPaifenThinness;
+            outgoingLight += uSunGlowColor * glowStrength * 0.58;
+            #include <opaque_fragment>`
+          );
+      };
+
+      // 竹匾编织材质
+      const trayMat = new THREE.MeshStandardMaterial({
+        map: trayTex.map,
+        bumpMap: trayTex.bumpMap,
+        bumpScale: 0.025,
+        roughness: 0.68,
+        metalness: 0.02,
+        side: THREE.DoubleSide
+      });
+
+      // 竹匾包边藤篾材质
+      const trayRimMat = new THREE.MeshStandardMaterial({
+        color: 0xc29652,
+        bumpMap: bambooTex.bumpMap,
+        bumpScale: 0.015,
+        roughness: 0.58,
+        metalness: 0.02
+      });
+
+      // 干排粉饼材质
+      const driedCakeMat = new THREE.MeshPhysicalMaterial({
+        color: 0xfbf7ee,
+        map: driedCakeTex.map,
+        bumpMap: driedCakeTex.bumpMap,
+        bumpScale: 0.026,
+        roughness: 0.48,
+        metalness: 0.0,
+        sheen: 0.45,
+        sheenRoughness: 0.5,
+        sheenColor: new THREE.Color(0xfff4dc)
+      });
+
+      // 岭南青砖与黛瓦材质
+      brickTex.map.repeat.set(3.2, 0.9);
+      brickTex.bumpMap.repeat.set(3.2, 0.9);
+      const brickMat = new THREE.MeshStandardMaterial({
+        map: brickTex.map,
+        bumpMap: brickTex.bumpMap,
+        bumpScale: 0.026,
+        roughness: 0.88,
+        metalness: 0.02
+      });
+
+      const daiwaTileMat = new THREE.MeshStandardMaterial({
+        color: 0x3b444c,
+        roughness: 0.62,
+        metalness: 0.08
+      });
+
+      // =====================================================================
+      // 5. 构建 12×12 岭南青石板院落微缩沙盘底座（院面精确位于 y = 0.0）
+      // =====================================================================
+      const dioramaGroup = new THREE.Group();
+      scene.add(dioramaGroup);
+
+      // 主青石板院落地面（顶部精确贴合 y = 0.0）
+      const courtyardSlab = new THREE.Mesh(
+        new THREE.BoxGeometry(11.96, 0.16, 11.96),
+        bluestoneMat
+      );
+      courtyardSlab.position.set(0, -0.08, 0);
+      courtyardSlab.receiveShadow = true;
+      courtyardSlab.castShadow = true;
+      dioramaGroup.add(courtyardSlab);
+
+      // 四周麻石压边路缘石（轻微高于院面 3.2cm，界定沙盘院落）
+      const curbLen = 12.0;
+      const curbH = 0.055;
+      const curbW = 0.16;
+      const curbCoords = [
+        [0, curbH / 2 - 0.015, -5.92, curbLen, curbH, curbW],
+        [0, curbH / 2 - 0.015, 5.92, curbLen, curbH, curbW],
+        [-5.92, curbH / 2 - 0.015, 0, curbW, curbH, curbLen - curbW * 2],
+        [5.92, curbH / 2 - 0.015, 0, curbW, curbH, curbLen - curbW * 2]
+      ];
+      for (const [x, y, z, w, h, d] of curbCoords) {
+        const curb = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), graniteMat);
+        curb.position.set(x, y, z);
+        curb.castShadow = true;
+        curb.receiveShadow = true;
+        dioramaGroup.add(curb);
+      }
+
+      // 沙盘下方层理土石剖面体
+      const soilBody = new THREE.Mesh(
+        new THREE.BoxGeometry(12.14, 0.68, 12.14),
+        soilMat
+      );
+      soilBody.position.set(0, -0.50, 0);
+      soilBody.receiveShadow = true;
+      dioramaGroup.add(soilBody);
+
+      // 博物馆级胡桃实木外框围边 + 阶梯底座
+      const frameT = 0.19;
+      const frameH = 0.88;
+      const frameY = -0.46;
+      const frameParts = [
+        [0, frameY, 6.13, 12.46, frameH, frameT],
+        [0, frameY, -6.13, 12.46, frameH, frameT],
+        [-6.13, frameY, 0, frameT, frameH, 12.08],
+        [6.13, frameY, 0, frameT, frameH, 12.08]
+      ];
+      for (const [x, y, z, w, h, d] of frameParts) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), walnutFrameMat);
+        rail.position.set(x, y, z);
+        rail.castShadow = true;
+        rail.receiveShadow = true;
+        dioramaGroup.add(rail);
+      }
+
+      // 外框顶部压条（细腻收口）
+      const lipH = 0.04;
+      const lipY = -0.01;
+      const lipParts = [
+        [0, lipY, 6.14, 12.50, lipH, 0.22],
+        [0, lipY, -6.14, 12.50, lipH, 0.22],
+        [-6.14, lipY, 0, 0.22, lipH, 12.06],
+        [6.14, lipY, 0, 0.22, lipH, 12.06]
+      ];
+      for (const [x, y, z, w, h, d] of lipParts) {
+        const lip = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), walnutFrameMat);
+        lip.position.set(x, y, z);
+        lip.receiveShadow = true;
+        dioramaGroup.add(lip);
+      }
+
+      // 底层缩进托脚底座
+      const plinthFoot = new THREE.Mesh(
+        new THREE.BoxGeometry(11.86, 0.14, 11.86),
+        walnutFrameMat
+      );
+      plinthFoot.position.set(0, -0.97, 0);
+      dioramaGroup.add(plinthFoot);
+
+      // 正面镌刻黄铜铭牌（信宜合水排粉 · 农家晒粉院落）
+      const plaqueGroup = new THREE.Group();
+      plaqueGroup.position.set(0, -0.46, 6.235);
+      const plaqueBezel = new THREE.Mesh(new THREE.BoxGeometry(2.86, 0.56, 0.032), brassTrimMat);
+      plaqueGroup.add(plaqueBezel);
+      const plaqueFace = new THREE.Mesh(new THREE.PlaneGeometry(2.74, 0.48), brassPlaqueMat);
+      plaqueFace.position.z = 0.018;
+      plaqueGroup.add(plaqueFace);
+      // 四角黄铜铆钉
+      for (const sx of [-1.31, 1.31]) {
+        for (const sy of [-0.20, 0.20]) {
+          const rivet = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), brassTrimMat);
+          rivet.position.set(sx, sy, 0.020);
+          plaqueGroup.add(rivet);
+        }
+      }
+      dioramaGroup.add(plaqueGroup);
+
+      // =====================================================================
+      // 6. 岭南青砖黛瓦花窗矮墙（后沿 z = -5.45，低矮通透不遮斜阳）
+      // =====================================================================
+      const wallGroup = new THREE.Group();
+      wallGroup.position.set(0, 0, -5.45);
+      dioramaGroup.add(wallGroup);
+
+      // 麻石墙裙基座
+      const wallPlinth = new THREE.Mesh(new THREE.BoxGeometry(11.35, 0.24, 0.34), graniteMat);
+      wallPlinth.position.set(0, 0.12, 0);
+      wallPlinth.castShadow = true;
+      wallPlinth.receiveShadow = true;
+      wallGroup.add(wallPlinth);
+
+      // 青砖墙体分段（中段与两侧巧妙留出岭南菱格青瓦花窗，让午后日影漏过）
+      const pilasterXs = [-5.52, -2.76, 0.0, 2.76, 5.52];
+      // 五座青砖砖垛
+      for (const px of pilasterXs) {
+        const pil = new THREE.Mesh(new THREE.BoxGeometry(0.38, 1.12, 0.38), brickMat);
+        pil.position.set(px, 0.56, 0);
+        pil.castShadow = true;
+        pil.receiveShadow = true;
+        wallGroup.add(pil);
+
+        // 砖垛顶麻石压帽
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.07, 0.45), graniteMat);
+        cap.position.set(px, 1.155, 0);
+        cap.castShadow = true;
+        cap.receiveShadow = true;
+        wallGroup.add(cap);
+      }
+
+      // 四个墙间段落（下实砖 + 中镂空菱格花窗 + 上砖檐）
+      const bayCenters = [-4.14, -1.38, 1.38, 4.14];
+      const baySpan = 2.38;
+      for (const bx of bayCenters) {
+        // 下半段实心青砖
+        const lowWall = new THREE.Mesh(new THREE.BoxGeometry(baySpan, 0.36, 0.26), brickMat);
+        lowWall.position.set(bx, 0.42, 0);
+        lowWall.castShadow = true;
+        lowWall.receiveShadow = true;
+        wallGroup.add(lowWall);
+
+        // 上沿压砖
+        const topBeam = new THREE.Mesh(new THREE.BoxGeometry(baySpan, 0.14, 0.28), brickMat);
+        topBeam.position.set(bx, 0.99, 0);
+        topBeam.castShadow = true;
+        topBeam.receiveShadow = true;
+        wallGroup.add(topBeam);
+
+        // 左右实砖窗颊
+        for (const side of [-1, 1]) {
+          const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.34, 0.26), brickMat);
+          cheek.position.set(bx + side * 0.92, 0.76, 0);
+          cheek.castShadow = true;
+          cheek.receiveShadow = true;
+          wallGroup.add(cheek);
+        }
+
+        // 镂空岭南花窗（3 组交错青瓦菱格窗棂）
+        for (let k = -1; k <= 1; k++) {
+          const cx = bx + k * 0.36;
+          const barLen = 0.24;
+          const barT = 0.032;
+          const offsets = [
+            [-0.08, 0.08, Math.PI / 4],
+            [0.08, 0.08, -Math.PI / 4],
+            [-0.08, -0.08, -Math.PI / 4],
+            [0.08, -0.08, Math.PI / 4]
+          ];
+          for (const [ox, oy, rot] of offsets) {
+            const slat = new THREE.Mesh(new THREE.BoxGeometry(barLen, barT, 0.12), daiwaTileMat);
+            slat.position.set(cx + ox, 0.76 + oy, 0);
+            slat.rotation.z = rot;
+            slat.castShadow = true;
+            slat.receiveShadow = true;
+            wallGroup.add(slat);
+          }
+        }
+      }
+
+      // 墙顶黛瓦双坡小挑檐压顶（实例化排列圆弧筒瓦）
+      const roofSlopeL = new THREE.Mesh(new THREE.BoxGeometry(11.55, 0.045, 0.28), daiwaTileMat);
+      roofSlopeL.position.set(0, 1.12, 0.12);
+      roofSlopeL.rotation.x = 0.34;
+      roofSlopeL.castShadow = true;
+      roofSlopeL.receiveShadow = true;
+      wallGroup.add(roofSlopeL);
+
+      const roofSlopeR = new THREE.Mesh(new THREE.BoxGeometry(11.55, 0.045, 0.28), daiwaTileMat);
+      roofSlopeR.position.set(0, 1.12, -0.12);
+      roofSlopeR.rotation.x = -0.34;
+      roofSlopeR.castShadow = true;
+      roofSlopeR.receiveShadow = true;
+      wallGroup.add(roofSlopeR);
+
+      // 屋脊正脊灰条
+      const ridgeCap = new THREE.Mesh(new THREE.BoxGeometry(11.58, 0.08, 0.11), daiwaTileMat);
+      ridgeCap.position.set(0, 1.18, 0);
+      ridgeCap.castShadow = true;
+      wallGroup.add(ridgeCap);
+
+      // 筒瓦瓦垄（InstancedMesh 极致高效且轮廓逼真）
+      const tileGeo = new THREE.CylinderGeometry(0.036, 0.036, 0.30, 8, 1, false, 0, Math.PI);
+      tileGeo.rotateZ(Math.PI / 2);
+      const tileCountPerSide = 74;
+      const tilesInst = new THREE.InstancedMesh(tileGeo, daiwaTileMat, tileCountPerSide * 2);
+      tilesInst.castShadow = true;
+      tilesInst.receiveShadow = true;
+      const dummy = new THREE.Object3D();
+      let tIdx = 0;
+      for (let i = 0; i < tileCountPerSide; i++) {
+        const tx = -5.65 + (i / (tileCountPerSide - 1)) * 11.30;
+        // 前坡
+        dummy.position.set(tx, 1.142, 0.135);
+        dummy.rotation.set(0.34, Math.PI / 2, 0);
+        dummy.updateMatrix();
+        tilesInst.setMatrixAt(tIdx++, dummy.matrix);
+        // 后坡
+        dummy.position.set(tx, 1.142, -0.135);
+        dummy.rotation.set(-0.34, Math.PI / 2, 0);
+        dummy.updateMatrix();
+        tilesInst.setMatrixAt(tIdx++, dummy.matrix);
+      }
+      tilesInst.instanceMatrix.needsUpdate = true;
+      wallGroup.add(tilesInst);
+
+      // =====================================================================
+      // 7. 两排高大的原色竹制晾晒架 + 24 匹如银色瀑布般垂落的洁白排粉
+      // =====================================================================
+      const racksGroup = new THREE.Group();
+      dioramaGroup.add(racksGroup);
+
+      const animatedCurtains = [];
+      const rowZs = [-2.22, 0.48];          // 两排平行晾晒架 Z 坐标
+      const frameXs = [-3.58, -1.19, 1.19, 3.58]; // 每排 4 组人字竹立架（3 个宽阔晒粉跨）
+      const ridgeY = 3.12;                  // 主横竹竿高度
+      const ridgeRadius = 0.046;
+      const rngRack = createRng(15088);
+
+      for (let rIdx = 0; rIdx < rowZs.length; rIdx++) {
+        const rowZ = rowZs[rIdx];
+        const rowGroup = new THREE.Group();
+        racksGroup.add(rowGroup);
+
+        // 1) 四组高大人字形竹制立架（精确落脚在 y = 0.0）
+        for (let fIdx = 0; fIdx < frameXs.length; fIdx++) {
+          const fx = frameXs[fIdx];
+
+          // 脚底小型圆形麻石垫石（防潮加固，真实农家细节）
+          for (const sz of [-0.52, 0.52]) {
+            const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.105, 0.036, 12), graniteMat);
+            pad.position.set(fx, 0.018, rowZ + sz);
+            pad.castShadow = true;
+            pad.receiveShadow = true;
+            rowGroup.add(pad);
+          }
+
+          // 前倾立柱：由前脚 (z = rowZ + 0.52, y = 0.02) 交叉至顶梢 (z = rowZ - 0.10, y = 3.44)
+          const legFront = createBambooSegmentBetween(
+            new THREE.Vector3(fx - 0.026, 0.02, rowZ + 0.52),
+            new THREE.Vector3(fx - 0.026, 3.44, rowZ - 0.10),
+            0.052, 0.038, 7, bambooMat
+          );
+          rowGroup.add(legFront);
+
+          // 后倾立柱：由后脚 (z = rowZ - 0.52, y = 0.02) 交叉至顶梢 (z = rowZ + 0.10, y = 3.44)
+          const legBack = createBambooSegmentBetween(
+            new THREE.Vector3(fx + 0.026, 0.02, rowZ - 0.52),
+            new THREE.Vector3(fx + 0.026, 3.44, rowZ + 0.10),
+            0.052, 0.038, 7, bambooMat
+          );
+          rowGroup.add(legBack);
+
+          // 下层人字横撑（位于 y = 0.46，低于排粉垂尾 0.85，绝不穿插！）
+          const lowTie = createBambooSegmentBetween(
+            new THREE.Vector3(fx, 0.46, rowZ - 0.52),
+            new THREE.Vector3(fx, 0.46, rowZ + 0.52),
+            0.030, 0.028, 3, bambooMat
+          );
+          rowGroup.add(lowTie);
+
+          // 顶叉交汇点 + 下横撑两端麻绳捆扎结
+          rowGroup.add(createHempLashing(new THREE.Vector3(fx, 3.04, rowZ), 0.074, hempRopeMat));
+          rowGroup.add(createHempLashing(new THREE.Vector3(fx, 0.46, rowZ - 0.43), 0.052, hempRopeMat));
+          rowGroup.add(createHempLashing(new THREE.Vector3(fx, 0.46, rowZ + 0.43), 0.052, hempRopeMat));
+        }
+
+        // 2) 贯通全排的高大主横晒粉竹竿（稳稳卡在人字叉槽 y = 3.12）
+        const ridgePole = createBambooSegmentBetween(
+          new THREE.Vector3(-4.02, ridgeY, rowZ),
+          new THREE.Vector3(4.02, ridgeY, rowZ),
+          ridgeRadius, ridgeRadius * 0.92, 13, bambooMat
+        );
+        rowGroup.add(ridgePole);
+
+        // 3) 两侧底部纵向稳固连杆（紧贴前后人字腿外侧 y = 0.46，不影响排粉垂挂）
+        for (const sz of [-0.46, 0.46]) {
+          const baseRail = createBambooSegmentBetween(
+            new THREE.Vector3(-3.72, 0.46, rowZ + sz),
+            new THREE.Vector3(3.72, 0.46, rowZ + sz),
+            0.026, 0.025, 11, bambooMat
+          );
+          rowGroup.add(baseRail);
+        }
+
+        // 4) 首尾两跨顶角抗风斜撑竹竿（斜拉稳固整排高架）
+        const bracePairs = [
+          [new THREE.Vector3(frameXs[0] + 0.04, 2.30, rowZ + 0.14), new THREE.Vector3(frameXs[0] + 0.56, ridgeY - 0.02, rowZ + 0.04)],
+          [new THREE.Vector3(frameXs[3] - 0.04, 2.30, rowZ + 0.14), new THREE.Vector3(frameXs[3] - 0.56, ridgeY - 0.02, rowZ + 0.04)],
+          [new THREE.Vector3(frameXs[0] + 0.04, 2.30, rowZ - 0.14), new THREE.Vector3(frameXs[0] + 0.56, ridgeY - 0.02, rowZ - 0.04)],
+          [new THREE.Vector3(frameXs[3] - 0.04, 2.30, rowZ - 0.14), new THREE.Vector3(frameXs[3] - 0.56, ridgeY - 0.02, rowZ - 0.04)]
+        ];
+        for (const [bA, bB] of bracePairs) {
+          rowGroup.add(createBambooSegmentBetween(bA, bB, 0.024, 0.022, 2, bambooMat));
+          rowGroup.add(createHempLashing(bB, 0.044, hempRopeMat));
+        }
+
+        // 5) 在每个晒粉跨间整齐搭挂 4 匹洁白排粉帘（共 3 跨 × 4 匹 = 12 匹/排，两排共 24 匹银瀑！）
+        for (let bay = 0; bay < 3; bay++) {
+          const bayStart = frameXs[bay] + 0.16;
+          const bayEnd = frameXs[bay + 1] - 0.16;
+          const bayW = bayEnd - bayStart;
+          const countInBay = 4;
+          const slotW = bayW / countInBay;
+
+          for (let k = 0; k < countInBay; k++) {
+            const cx = bayStart + (k + 0.5) * slotW;
+            const curtainW = slotW * 0.84; // 匹与匹之间留出细窄透光缝隙，阳光切割感绝佳
+            const dropLen = 2.18 + (rngRack() - 0.5) * 0.09; // 底部垂至 y ≈ 0.89~0.98
+            const phase = rIdx * 2.1 + bay * 1.35 + k * 0.68 + rngRack() * 0.4;
+
+            const curtainObj = createPaifenCurtainMesh(
+              curtainW,
+              dropLen,
+              ridgeRadius,
+              paifenCurtainMat,
+              phase
+            );
+            curtainObj.mesh.position.set(cx, ridgeY, rowZ);
+            curtainObj.worldX = cx;
+            curtainObj.worldZ = rowZ;
+            rowGroup.add(curtainObj.mesh);
+            animatedCurtains.push(curtainObj);
+          }
+        }
+      }
+
+      // =====================================================================
+      // 8. 盛满干排粉的竹匾（置于前排竹架下方 sunlit 前景处，稳置低矮农家木托架上）
+      // =====================================================================
+      const trayAssembly = new THREE.Group();
+      trayAssembly.position.set(0.24, 0.0, 2.34);
+      dioramaGroup.add(trayAssembly);
+
+      // 低矮四足榫卯农家木托凳（脚底严格落于 y = 0.0，凳面高 y = 0.36）
+      const stoolTopY = 0.36;
+      const stoolLegCoords = [
+        [-0.36, -0.36],
+        [0.36, -0.36],
+        [-0.36, 0.36],
+        [0.36, 0.36]
+      ];
+      for (const [lx, lz] of stoolLegCoords) {
+        // 微微八字外撇的木凳腿
+        const legGeo = new THREE.BoxGeometry(0.068, stoolTopY + 0.02, 0.068);
+        const leg = new THREE.Mesh(legGeo, rusticWoodMat);
+        leg.position.set(lx * 1.07, stoolTopY * 0.5, lz * 1.07);
+        leg.rotation.z = lx > 0 ? 0.09 : -0.09;
+        leg.rotation.x = lz > 0 ? -0.09 : 0.09;
+        leg.castShadow = true;
+        leg.receiveShadow = true;
+        trayAssembly.add(leg);
+      }
+      // 顶部十字托梁与四周连枨
+      const railTopA = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.048, 0.072), rusticWoodMat);
+      railTopA.position.set(0, stoolTopY - 0.024, 0.35);
+      railTopA.castShadow = true;
+      railTopA.receiveShadow = true;
+      trayAssembly.add(railTopA);
+
+      const railTopB = railTopA.clone();
+      railTopB.position.z = -0.35;
+      trayAssembly.add(railTopB);
+
+      const railTopC = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.048, 0.86), rusticWoodMat);
+      railTopC.position.set(0.35, stoolTopY - 0.024, 0);
+      railTopC.castShadow = true;
+      railTopC.receiveShadow = true;
+      trayAssembly.add(railTopC);
+
+      const railTopD = railTopC.clone();
+      railTopD.position.x = -0.35;
+      trayAssembly.add(railTopD);
+
+      // 下横撑
+      const crossBrace1 = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.036, 0.044), rusticWoodMat);
+      crossBrace1.position.set(0, 0.14, 0.37);
+      crossBrace1.castShadow = true;
+      trayAssembly.add(crossBrace1);
+      const crossBrace2 = crossBrace1.clone();
+      crossBrace2.position.z = -0.37;
+      trayAssembly.add(crossBrace2);
+
+      // 大号圆形人字编织竹匾（半径 0.84，稳搁在 y = 0.36 凳面上）
+      const trayRadius = 0.84;
+      const trayBaseY = stoolTopY;
+      const trayProfile = [
+        new THREE.Vector2(0.001, 0.004),
+        new THREE.Vector2(0.55, 0.004),
+        new THREE.Vector2(0.73, 0.026),
+        new THREE.Vector2(0.80, 0.072),
+        new THREE.Vector2(trayRadius, 0.128),
+        new THREE.Vector2(trayRadius - 0.014, 0.132),
+        new THREE.Vector2(0.785, 0.076),
+        new THREE.Vector2(0.715, 0.034),
+        new THREE.Vector2(0.54, 0.014),
+        new THREE.Vector2(0.001, 0.014)
+      ];
+      const trayGeo = new THREE.LatheGeometry(trayProfile, 56);
+      // 修正竹匾底面 UV 为平面编织映射（让底面呈现清晰人字竹篾纹！）
+      const tPos = trayGeo.attributes.position;
+      const tUv = trayGeo.attributes.uv;
+      for (let i = 0; i < tPos.count; i++) {
+        const px = tPos.getX(i);
+        const pz = tPos.getZ(i);
+        tUv.setXY(i, px * 1.05 + 0.5, pz * 1.05 + 0.5);
+      }
+      tUv.needsUpdate = true;
+
+      const bambooTrayMesh = new THREE.Mesh(trayGeo, trayMat);
+      bambooTrayMesh.position.y = trayBaseY;
+      bambooTrayMesh.castShadow = true;
+      bambooTrayMesh.receiveShadow = true;
+      trayAssembly.add(bambooTrayMesh);
+
+      // 竹匾双层包边竹箍（内外两道圆箍）
+      const outerRim = new THREE.Mesh(
+        new THREE.TorusGeometry(trayRadius + 0.006, 0.022, 12, 64),
+        trayRimMat
+      );
+      outerRim.rotation.x = Math.PI / 2;
+      outerRim.position.y = trayBaseY + 0.126;
+      outerRim.castShadow = true;
+      outerRim.receiveShadow = true;
+      trayAssembly.add(outerRim);
+
+      // 竹匾外沿 28 道精致藤条扎扣
+      const bindGeo = new THREE.TorusGeometry(0.025, 0.0055, 6, 12);
+      const bindCount = 28;
+      const rimBindings = new THREE.InstancedMesh(bindGeo, hempRopeMat, bindCount);
+      for (let i = 0; i < bindCount; i++) {
+        const ang = (i / bindCount) * Math.PI * 2;
+        dummy.position.set(
+          Math.cos(ang) * (trayRadius + 0.004),
+          trayBaseY + 0.126,
+          Math.sin(ang) * (trayRadius + 0.004)
+        );
+        dummy.rotation.set(0, -ang, 0.35);
+        dummy.updateMatrix();
+        rimBindings.setMatrixAt(i, dummy.matrix);
+      }
+      rimBindings.instanceMatrix.needsUpdate = true;
+      trayAssembly.add(rimBindings);
+
+      // 盛满竹匾的洁白干排粉饼（共 33 块饱满立体折叠干排粉饼，分三层自然叠放成丰收小丘）
+      const cakeGeo = createDriedPaifenCakeGeometry();
+      const rngCake = createRng(15999);
+      const cakeSpecs = [];
+
+      // 第一层外环（14 块，微微斜靠匾壁放射状整齐码放）
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2 + 0.08;
+        const r = 0.56 + (rngCake() - 0.5) * 0.03;
+        cakeSpecs.push({
+          x: Math.cos(a) * r,
+          y: trayBaseY + 0.056 + (rngCake() - 0.5) * 0.006,
+          z: Math.sin(a) * r,
+          rx: (rngCake() - 0.5) * 0.08,
+          ry: -a + Math.PI * 0.5 + (rngCake() - 0.5) * 0.14,
+          rz: 0.14 + (rngCake() - 0.5) * 0.05,
+          s: 0.98 + rngCake() * 0.08
+        });
+      }
+      // 第一层内环（8 块）
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + 0.25;
+        const r = 0.28 + (rngCake() - 0.5) * 0.025;
+        cakeSpecs.push({
+          x: Math.cos(a) * r,
+          y: trayBaseY + 0.052 + (rngCake() - 0.5) * 0.006,
+          z: Math.sin(a) * r,
+          rx: (rngCake() - 0.5) * 0.08,
+          ry: -a + 0.35,
+          rz: (rngCake() - 0.5) * 0.10,
+          s: 0.96 + rngCake() * 0.08
+        });
+      }
+      // 第一层中心（2 块）
+      cakeSpecs.push({ x: -0.05, y: trayBaseY + 0.048, z: 0.03, rx: 0.03, ry: 0.4, rz: 0.04, s: 1.0 });
+      cakeSpecs.push({ x: 0.06, y: trayBaseY + 0.055, z: -0.04, rx: -0.04, ry: -0.9, rz: 0.06, s: 0.98 });
+
+      // 第二层中环叠放（7 块，呈丰收满溢感）
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI * 2 + 0.52;
+        const r = 0.31 + (rngCake() - 0.5) * 0.04;
+        cakeSpecs.push({
+          x: Math.cos(a) * r,
+          y: trayBaseY + 0.106 + (rngCake() - 0.5) * 0.008,
+          z: Math.sin(a) * r,
+          rx: (rngCake() - 0.5) * 0.12,
+          ry: -a + Math.PI * 0.48 + (rngCake() - 0.5) * 0.25,
+          rz: 0.16 + (rngCake() - 0.5) * 0.08,
+          s: 0.96 + rngCake() * 0.07
+        });
+      }
+      // 顶冠 3 块（阳光直照最耀眼的饱满干排粉饼）
+      cakeSpecs.push({ x: -0.09, y: trayBaseY + 0.148, z: 0.06, rx: 0.12, ry: 0.38, rz: -0.10, s: 1.02 });
+      cakeSpecs.push({ x: 0.10, y: trayBaseY + 0.152, z: 0.03, rx: -0.08, ry: -0.52, rz: 0.14, s: 1.0 });
+      cakeSpecs.push({ x: 0.01, y: trayBaseY + 0.172, z: -0.07, rx: 0.15, ry: 1.24, rz: 0.06, s: 1.03 });
+
+      for (const spec of cakeSpecs) {
+        const cake = new THREE.Mesh(cakeGeo, driedCakeMat);
+        cake.position.set(spec.x, spec.y, spec.z);
+        cake.rotation.set(spec.rx, spec.ry, spec.rz);
+        cake.scale.setScalar(spec.s);
+        cake.castShadow = true;
+        cake.receiveShadow = true;
+        trayAssembly.add(cake);
+      }
+
+      // =====================================================================
+      // 9. 岭南农家院落点景（不遮主光与视线，极大地丰满地域气息）
+      // =====================================================================
+      const propsGroup = new THREE.Group();
+      dioramaGroup.add(propsGroup);
+
+      // A) 右后角岭南陶釉大水缸 + 清澈水面 + 木水瓢（x = 4.62, z = -4.38）
+      const vatGroup = new THREE.Group();
+      vatGroup.position.set(4.62, 0.0, -4.38);
+      propsGroup.add(vatGroup);
+
+      const vatProfile = [
+        new THREE.Vector2(0.01, 0.0),
+        new THREE.Vector2(0.32, 0.0),
+        new THREE.Vector2(0.45, 0.28),
+        new THREE.Vector2(0.49, 0.54),
+        new THREE.Vector2(0.44, 0.72),
+        new THREE.Vector2(0.48, 0.78),
+        new THREE.Vector2(0.43, 0.80),
+        new THREE.Vector2(0.39, 0.72),
+        new THREE.Vector2(0.41, 0.55)
+      ];
+      const vatMat = new THREE.MeshPhysicalMaterial({
+        color: 0x5c3621,
+        roughness: 0.28,
+        metalness: 0.06,
+        clearcoat: 0.75,
+        clearcoatRoughness: 0.22
+      });
+      const vatMesh = new THREE.Mesh(new THREE.LatheGeometry(vatProfile, 32), vatMat);
+      vatMesh.castShadow = true;
+      vatMesh.receiveShadow = true;
+      vatGroup.add(vatMesh);
+
+      const waterDisc = new THREE.Mesh(
+        new THREE.CircleGeometry(0.41, 28),
+        new THREE.MeshPhysicalMaterial({
+          color: 0x5a7f86,
+          roughness: 0.08,
+          metalness: 0.12,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.05
+        })
+      );
+      waterDisc.rotation.x = -Math.PI / 2;
+      waterDisc.position.y = 0.68;
+      vatGroup.add(waterDisc);
+
+      // 搁在水缸口的木水瓢
+      const ladleGroup = new THREE.Group();
+      ladleGroup.position.set(0.05, 0.78, 0.08);
+      ladleGroup.rotation.y = -0.65;
+      const ladleBowl = new THREE.Mesh(
+        new THREE.SphereGeometry(0.11, 14, 10, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55),
+        rusticWoodMat
+      );
+      ladleBowl.position.set(-0.08, 0.04, 0);
+      ladleBowl.castShadow = true;
+      ladleGroup.add(ladleBowl);
+      const ladleHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.46, 8), rusticWoodMat);
+      ladleHandle.rotation.z = Math.PI / 2;
+      ladleHandle.position.set(0.16, 0.03, 0);
+      ladleHandle.castShadow = true;
+      ladleGroup.add(ladleHandle);
+      vatGroup.add(ladleGroup);
+
+      // B) 倚靠在右后矮墙边的三根备用晒粉原竹竿
+      const sparePoles = [
+        [new THREE.Vector3(2.85, 0.02, -4.62), new THREE.Vector3(3.12, 1.48, -5.24)],
+        [new THREE.Vector3(2.96, 0.02, -4.60), new THREE.Vector3(3.26, 1.56, -5.24)],
+        [new THREE.Vector3(3.08, 0.02, -4.66), new THREE.Vector3(3.38, 1.42, -5.24)]
+      ];
+      for (const [sA, sB] of sparePoles) {
+        propsGroup.add(createBambooSegmentBetween(sA, sB, 0.032, 0.026, 4, bambooMat));
+      }
+
+      // C) 左后角岭南青砖花池与数竿清雅庭院翠竹（随微风微微摇曳）
+      const bambooGarden = new THREE.Group();
+      bambooGarden.position.set(-4.68, 0.0, -4.45);
+      propsGroup.add(bambooGarden);
+
+      // 青砖低矮花池框
+      const planterBox = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.28, 1.24), brickMat);
+      planterBox.position.set(0, 0.14, 0);
+      planterBox.castShadow = true;
+      planterBox.receiveShadow = true;
+      bambooGarden.add(planterBox);
+
+      const planterRim = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.05, 1.32), graniteMat);
+      planterRim.position.set(0, 0.295, 0);
+      planterRim.castShadow = true;
+      planterRim.receiveShadow = true;
+      bambooGarden.add(planterRim);
+
+      const planterSoil = new THREE.Mesh(
+        new THREE.BoxGeometry(1.30, 0.04, 1.06),
+        new THREE.MeshStandardMaterial({ color: 0x4b3b2c, roughness: 0.96 })
+      );
+      planterSoil.position.set(0, 0.27, 0);
+      planterSoil.receiveShadow = true;
+      bambooGarden.add(planterSoil);
+
+      const greenBambooMat = new THREE.MeshPhysicalMaterial({
+        color: 0x5c8345,
+        bumpMap: bambooTex.bumpMap,
+        bumpScale: 0.015,
+        roughness: 0.42,
+        clearcoat: 0.25,
+        vertexColors: true
+      });
+      const greenTwigMat = new THREE.MeshStandardMaterial({
+        color: 0x557a3f,
+        roughness: 0.52
+      });
+      const leafMat = new THREE.MeshStandardMaterial({
+        color: 0x4f7c3c,
+        roughness: 0.56,
+        side: THREE.DoubleSide
+      });
+
+      // 纤长竹叶几何
+      const leafShape = new THREE.Shape();
+      leafShape.moveTo(0, 0);
+      leafShape.quadraticCurveTo(0.032, 0.11, 0, 0.28);
+      leafShape.quadraticCurveTo(-0.032, 0.11, 0, 0);
+      const leafGeo = new THREE.ShapeGeometry(leafShape, 5);
+
+      const animatedBambooStalks = [];
+      const stalkSpecs = [
+        { x: -0.32, z: -0.18, h: 2.85, r: 0.030, leanX: -0.05, leanZ: 0.04 },
+        { x: -0.08, z: -0.26, h: 3.25, r: 0.032, leanX: 0.04, leanZ: -0.03 },
+        { x: 0.22, z: -0.14, h: 2.55, r: 0.026, leanX: 0.07, leanZ: 0.05 },
+        { x: -0.18, z: 0.16, h: 2.18, r: 0.024, leanX: -0.04, leanZ: 0.06 },
+        { x: 0.28, z: 0.14, h: 2.72, r: 0.028, leanX: 0.06, leanZ: 0.03 }
+      ];
+      const rngLeaf = createRng(15442);
+
+      for (let i = 0; i < stalkSpecs.length; i++) {
+        const st = stalkSpecs[i];
+        const stalkPivot = new THREE.Group();
+        stalkPivot.position.set(st.x, 0.27, st.z);
+        stalkPivot.rotation.set(st.leanZ, 0, -st.leanX);
+
+        const culm = new THREE.Mesh(
+          createBambooPoleGeometry(st.h, st.r, st.r * 0.55, 7, 10),
+          greenBambooMat
+        );
+        culm.castShadow = true;
+        culm.receiveShadow = true;
+        stalkPivot.add(culm);
+
+        // 顶部 3 节生出轻盈细枝与竹叶簇
+        for (let b = 0; b < 5; b++) {
+          const by = st.h * (0.56 + b * 0.10);
+          const bAng = b * 2.15 + i * 0.9;
+          const twig = new THREE.Group();
+          twig.position.set(0, by, 0);
+          twig.rotation.set(0.45 + rngLeaf() * 0.25, bAng, 0);
+
+          const twigStem = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.004, 0.007, 0.34, 5),
+            greenTwigMat
+          );
+          twigStem.position.y = 0.17;
+          twig.add(twigStem);
+
+          for (let lf = 0; lf < 4; lf++) {
+            const leaf = new THREE.Mesh(leafGeo, leafMat);
+            leaf.position.set(0, 0.12 + lf * 0.065, 0);
+            leaf.rotation.set(0.75 + rngLeaf() * 0.45, (lf - 1.5) * 0.72, (rngLeaf() - 0.5) * 0.35);
+            leaf.scale.setScalar(0.85 + rngLeaf() * 0.38);
+            leaf.castShadow = true;
+            twig.add(leaf);
+          }
+          stalkPivot.add(twig);
+        }
+
+        bambooGarden.add(stalkPivot);
+        animatedBambooStalks.push({
+          pivot: stalkPivot,
+          baseRx: st.leanZ,
+          baseRz: -st.leanX,
+          phase: i * 1.15
+        });
+      }
+
+      // D) 右侧青石院边老木长凳（x = 4.68, z = -1.25）
+      const benchGroup = new THREE.Group();
+      benchGroup.position.set(4.68, 0.0, -1.25);
+      benchGroup.rotation.y = Math.PI * 0.5 + 0.06;
+      propsGroup.add(benchGroup);
+
+      const benchTop = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.065, 0.34), rusticWoodMat);
+      benchTop.position.set(0, 0.44, 0);
+      benchTop.castShadow = true;
+      benchTop.receiveShadow = true;
+      benchGroup.add(benchTop);
+
+      for (const bx of [-0.52, 0.52]) {
+        for (const bz of [-0.11, 0.11]) {
+          const bLeg = new THREE.Mesh(new THREE.BoxGeometry(0.058, 0.44, 0.058), rusticWoodMat);
+          bLeg.position.set(bx, 0.22, bz);
+          bLeg.rotation.x = bz > 0 ? -0.08 : 0.08;
+          bLeg.castShadow = true;
+          bLeg.receiveShadow = true;
+          benchGroup.add(bLeg);
+        }
+        const bTie = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.042, 0.24), rusticWoodMat);
+        bTie.position.set(bx, 0.14, 0);
+        benchGroup.add(bTie);
+      }
+      const bLongTie = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.044, 0.044), rusticWoodMat);
+      bLongTie.position.set(0, 0.18, 0);
+      bLongTie.castShadow = true;
+      benchGroup.add(bLongTie);
+
+      // E) 左前角传统小竹篓 + 扎着朱红纸腰封的成品合水干排粉束（x = -3.85, z = 3.25）
+      const basketGroup = new THREE.Group();
+      basketGroup.position.set(-3.75, 0.0, 3.15);
+      propsGroup.add(basketGroup);
+
+      const basketProfile = [
+        new THREE.Vector2(0.01, 0.002),
+        new THREE.Vector2(0.28, 0.002),
+        new THREE.Vector2(0.36, 0.18),
+        new THREE.Vector2(0.41, 0.36),
+        new THREE.Vector2(0.39, 0.365),
+        new THREE.Vector2(0.34, 0.18),
+        new THREE.Vector2(0.26, 0.02),
+        new THREE.Vector2(0.01, 0.02)
+      ];
+      const basketMesh = new THREE.Mesh(new THREE.LatheGeometry(basketProfile, 32), trayMat);
+      basketMesh.castShadow = true;
+      basketMesh.receiveShadow = true;
+      basketGroup.add(basketMesh);
+
+      const basketRim = new THREE.Mesh(new THREE.TorusGeometry(0.40, 0.018, 10, 36), trayRimMat);
+      basketRim.rotation.x = Math.PI / 2;
+      basketRim.position.y = 0.36;
+      basketRim.castShadow = true;
+      basketGroup.add(basketRim);
+
+      // 几扎朱红纸腰封干排粉（经典合水排粉成品标识）
+      const redPaperMat = new THREE.MeshStandardMaterial({
+        color: 0xb82e24,
+        roughness: 0.65,
+        metalness: 0.02
+      });
+      const bundleSpecs = [
+        { x: -0.10, y: 0.25, z: -0.06, rx: 0.14, ry: 0.35, rz: 0.22 },
+        { x: 0.12, y: 0.26, z: -0.04, rx: -0.12, ry: -0.45, rz: -0.18 },
+        { x: 0.0, y: 0.28, z: 0.11, rx: 0.24, ry: 1.15, rz: 0.06 },
+        { x: -0.02, y: 0.34, z: -0.02, rx: 0.08, ry: 0.72, rz: -0.28 }
+      ];
+      for (const bd of bundleSpecs) {
+        const bUnit = new THREE.Group();
+        bUnit.position.set(bd.x, bd.y, bd.z);
+        bUnit.rotation.set(bd.rx, bd.ry, bd.rz);
+
+        const body = new THREE.Mesh(cakeGeo, driedCakeMat);
+        body.scale.set(1.15, 1.35, 1.05);
+        body.castShadow = true;
+        body.receiveShadow = true;
+        bUnit.add(body);
+
+        const band = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.086, 0.162), redPaperMat);
+        band.castShadow = true;
+        bUnit.add(band);
+
+        basketGroup.add(bUnit);
+      }
+
+      // 篓旁青石板上放一只待装的闲置小竹筛？不用过多杂物，放两根刚收下的小晒竿更纯粹！
+      const floorDryRod = createBambooSegmentBetween(
+        new THREE.Vector3(-4.55, 0.03, 2.25),
+        new THREE.Vector3(-2.65, 0.03, 4.35),
+        0.028, 0.024, 5, bambooMat
+      );
+      propsGroup.add(floorDryRod);
+
+      // =====================================================================
+      // 10. 午后斜阳金色浮尘光粒（穿梭于晒粉光柱之间）
+      // =====================================================================
+      const moteCount = 175;
+      const motePositions = new Float32Array(moteCount * 3);
+      const moteSeeds = new Float32Array(moteCount * 3);
+      const rngMote = createRng(15888);
+      for (let i = 0; i < moteCount; i++) {
+        motePositions[i * 3] = (rngMote() - 0.5) * 10.4;
+        motePositions[i * 3 + 1] = 0.35 + rngMote() * 3.6;
+        motePositions[i * 3 + 2] = (rngMote() - 0.5) * 9.8;
+        moteSeeds[i * 3] = rngMote() * Math.PI * 2;
+        moteSeeds[i * 3 + 1] = 0.35 + rngMote() * 0.85;
+        moteSeeds[i * 3 + 2] = 0.5 + rngMote() * 0.9;
+      }
+      const moteGeo = new THREE.BufferGeometry();
+      moteGeo.setAttribute('position', new THREE.BufferAttribute(motePositions, 3));
+      const moteMat = new THREE.PointsMaterial({
+        size: 0.095,
+        map: createSoftGlowSpriteTexture(),
+        color: 0xffe8b6,
+        transparent: true,
+        opacity: 0.55,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      const sunMotes = new THREE.Points(moteGeo, moteMat);
+      scene.add(sunMotes);
+
+      // =====================================================================
+      // 11. 太阳角度（光影方向）实时联动系统
+      // =====================================================================
+      const sunSlider = document.getElementById('slider-sun');
+      const sunReadout = document.getElementById('sun-readout');
+
+      function updateSunAngle(sliderVal) {
+        const t = THREE.MathUtils.clamp(sliderVal / 100, 0, 1);
+
+        // 仰角：由初午 46° 渐落至 暖阳斜照 27° 再至 晚照流金 13°
+        const elevDeg = THREE.MathUtils.lerp(46, 13, Math.pow(t, 0.92));
+        // 方位角：由左前侧 152° 扫过正侧微后 200° 至深斜后侧 236°，在青石板地面旋转拉长光影
+        const azDeg = THREE.MathUtils.lerp(152, 236, t);
+
+        const elev = THREE.MathUtils.degToRad(elevDeg);
+        const az = THREE.MathUtils.degToRad(azDeg);
+
+        const dir = new THREE.Vector3(
+          Math.cos(elev) * Math.cos(az),
+          Math.sin(elev),
+          Math.cos(elev) * Math.sin(az)
+        ).normalize();
+
+        sunLight.position.copy(dir).multiplyScalar(19.5);
+        sunLight.target.position.set(0, 0.5, 0);
+
+        // 随斜阳压低，日光色温由明亮暖白过渡至蜂蜜金阳与晚照流金
+        const earlyCol = new THREE.Color(0xfff1d4);
+        const midCol = new THREE.Color(0xffd796);
+        const lateCol = new THREE.Color(0xffa75c);
+        const sunCol = t < 0.5
+          ? earlyCol.clone().lerp(midCol, t * 2.0)
+          : midCol.clone().lerp(lateCol, (t - 0.5) * 2.0);
+        sunLight.color.copy(sunCol);
+        sunLight.intensity = t < 0.55
+          ? THREE.MathUtils.lerp(3.05, 3.40, t / 0.55)
+          : THREE.MathUtils.lerp(3.40, 2.85, (t - 0.55) / 0.45);
+
+        // 天空穹顶与大气色同步
+        skyUniforms.uSunDir.value.copy(dir);
+        skyUniforms.uZenithColor.value.set(0x467ec0).lerp(new THREE.Color(0x3b5f94), t * 0.85);
+        skyUniforms.uHorizonColor.value.set(0xf5e5cb).lerp(new THREE.Color(0xf6be82), t * 0.92);
+        skyUniforms.uSunDiscColor.value.copy(sunCol).lerp(new THREE.Color(0xffffff), 0.35);
+
+        // 雾效与补光色温联动
+        scene.fog.color.copy(skyUniforms.uHorizonColor.value).lerp(new THREE.Color(0xe6d8c3), 0.35);
+        hemiLight.color.set(0xc8e4ff).lerp(new THREE.Color(0xffd3a6), t * 0.65);
+        hemiLight.groundColor.set(0x9a896e).lerp(new THREE.Color(0x885c3a), t * 0.6);
+        hemiLight.intensity = THREE.MathUtils.lerp(0.88, 0.68, t);
+
+        // 排粉丝逆光穿透着色器统一更新（斜阳越低，穿丝透光金芒越迷人）
+        paifenShaderUniforms.uSunDir.value.copy(dir);
+        paifenShaderUniforms.uSunGlowColor.value.copy(sunCol).lerp(new THREE.Color(0xfff6e2), 0.25);
+        paifenShaderUniforms.uSunTransPower.value = THREE.MathUtils.lerp(0.62, 1.15, t);
+
+        // 浮尘颜色与反弹光联动
+        moteMat.color.copy(sunCol).lerp(new THREE.Color(0xffffff), 0.3);
+        courtyardBounceLight.color.copy(sunCol).lerp(new THREE.Color(0xfff7e6), 0.45);
+        courtyardBounceLight.intensity = THREE.MathUtils.lerp(1.25, 0.95, t);
+
+        // 诗意时辰与太阳倾角读数
+        let timeLabel = '午后三时半';
+        if (t < 0.22) timeLabel = '未初一时半';
+        else if (t < 0.44) timeLabel = '午后二时半';
+        else if (t < 0.66) timeLabel = '午后三时半';
+        else if (t < 0.86) timeLabel = '申时斜阳';
+        else timeLabel = '酉初晚照';
+        sunReadout.textContent = `${timeLabel} · 倾角 ${Math.round(elevDeg)}°`;
+      }
+
+      // 初始化默认斜阳角度（52% -> 经典 27° 温暖斜阳）
+      updateSunAngle(Number(sunSlider.value));
+      sunSlider.addEventListener('input', (e) => {
+        updateSunAngle(Number(e.target.value));
+      });
+
+      // =====================================================================
+      // 12. 微风拂动开关 & 自动旋转 & 典藏视角预设（带丝滑缓动与拖拽让位）
+      // =====================================================================
+      const toggleBreeze = document.getElementById('toggle-breeze');
+      const breezeStatus = document.getElementById('breeze-status');
+      const toggleAutorotate = document.getElementById('toggle-autorotate');
+      const rotateStatus = document.getElementById('rotate-status');
+      const presetReadout = document.getElementById('preset-readout');
+      const presetBtns = document.querySelectorAll('.ctrl-btn[data-preset]');
+
+      let breezeEnabled = toggleBreeze.checked;
+      let breezeBlend = breezeEnabled ? 1.0 : 0.0;
+
+      toggleBreeze.addEventListener('change', () => {
+        breezeEnabled = toggleBreeze.checked;
+        breezeStatus.textContent = breezeEnabled ? '清风徐来 · 排粉丝轻摆' : '院落风静 · 排粉垂丝如静止';
+      });
+
+      toggleAutorotate.addEventListener('change', () => {
+        controls.autoRotate = toggleAutorotate.checked;
+        rotateStatus.textContent = controls.autoRotate ? '悠然环绕 · 全景巡览中' : '静观细赏 · 手动环绕';
+      });
+
+      // 面板收折交互
+      const controlPanel = document.getElementById('control-panel');
+      const panelHeader = document.getElementById('panel-header');
+      panelHeader.addEventListener('click', () => {
+        controlPanel.classList.toggle('collapsed');
+      });
+
+      // 三组典藏镜头预设
+      const cameraPresets = {
+        overview: {
+          label: '院落全景',
+          pos: new THREE.Vector3(8.6, 5.4, 9.4),
+          target: new THREE.Vector3(-0.05, 1.38, 0.25)
+        },
+        waterfall: {
+          label: '银瀑排粉特写',
+          pos: new THREE.Vector3(3.15, 2.28, 3.35),
+          target: new THREE.Vector3(-0.75, 2.02, 0.45)
+        },
+        tray: {
+          label: '竹匾干粉近景',
+          pos: new THREE.Vector3(2.15, 1.72, 4.18),
+          target: new THREE.Vector3(0.24, 0.58, 2.34)
+        }
+      };
+
+      let camAnim = null;
+      function flyToPreset(key) {
+        const preset = cameraPresets[key];
+        if (!preset) return;
+        camAnim = {
+          startPos: camera.position.clone(),
+          endPos: preset.pos.clone(),
+          startTarget: controls.target.clone(),
+          endTarget: preset.target.clone(),
+          elapsed: 0,
+          duration: 1.05
+        };
+        presetReadout.textContent = preset.label;
+        presetBtns.forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.preset === key);
+        });
+      }
+
+      presetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => flyToPreset(btn.dataset.preset));
+      });
+
+      // 用户一旦手动拖拽或缩放，立即让出镜头控制权
+      controls.addEventListener('start', () => {
+        camAnim = null;
+      });
+
+      // =====================================================================
+      // 13. 主渲染与物理微风动画循环（60fps，时间步钳制 dt <= 0.05s）
+      // =====================================================================
+      const clock = new THREE.Clock();
+      let elapsedTime = 0;
+      let firstFrameDone = false;
+      let curtainsSettled = false;
+
+      const runtime = window.createMuseumRuntime({
+        renderer,
+        camera,
+        controls,
+      });
+
+      function animate() {
+        runtime.schedule(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        elapsedTime += dt;
+
+        // 平滑切换微风强弱（关闭时优雅渐缓并彻底回正，不留残余偏移）
+        const targetBlend = breezeEnabled ? 1.0 : 0.0;
+        breezeBlend += (targetBlend - breezeBlend) * Math.min(1.0, dt * 2.8);
+
+        // 1) 更新 24 匹洁白排粉帘的微风轻摆与丝波行进
+        if (breezeBlend > 0.0012) {
+          curtainsSettled = false;
+          const gust = 0.68 + 0.32 * Math.sin(elapsedTime * 0.58) + 0.16 * Math.sin(elapsedTime * 1.27 + 0.8);
+
+          for (let i = 0; i < animatedCurtains.length; i++) {
+            const c = animatedCurtains[i];
+            const posAttr = c.geo.attributes.position;
+            const arr = posAttr.array;
+            const base = c.basePositions;
+            const weights = c.weights;
+            const sideSign = c.sideSign;
+            const count = weights.length;
+
+            // 风由左后向右前拂过院落，形成层次分明的行波涟漪
+            const travelPhase = elapsedTime * 1.65 - c.worldX * 0.38 - c.worldZ * 0.28 + c.seedPhase;
+
+            for (let v = 0; v < count; v++) {
+              const w = weights[v];
+              const idx3 = v * 3;
+              if (w <= 0.0001) {
+                arr[idx3] = base[idx3];
+                arr[idx3 + 1] = base[idx3 + 1];
+                arr[idx3 + 2] = base[idx3 + 2];
+                continue;
+              }
+              const bx = base[idx3];
+              const by = base[idx3 + 1];
+              const bz = base[idx3 + 2];
+
+              // 主前后轻摆 + 高频柔波 + 轻微侧向拂动
+              const waveMain = Math.sin(travelPhase - w * 2.15) * 0.105 * gust;
+              const waveRipple = Math.sin(travelPhase * 2.15 + bx * 5.2 - w * 4.4) * 0.022;
+              const sideOffset = (sideSign[v] * 0.012) * Math.sin(travelPhase * 1.4);
+              const dz = (waveMain + waveRipple + sideOffset) * w * breezeBlend;
+              const dx = Math.cos(travelPhase * 0.85 - w * 1.6) * 0.026 * w * breezeBlend * gust;
+              // 摆动弧长微收（保持真实悬垂感不拉长）
+              const dyLift = Math.min(0.03, (dz * dz) * 0.24);
+
+              arr[idx3] = bx + dx;
+              arr[idx3 + 1] = by + dyLift;
+              arr[idx3 + 2] = bz + dz;
+            }
+            posAttr.needsUpdate = true;
+            c.geo.computeVertexNormals();
+          }
+        } else if (!curtainsSettled) {
+          for (let i = 0; i < animatedCurtains.length; i++) {
+            const c = animatedCurtains[i];
+            const posAttr = c.geo.attributes.position;
+            posAttr.array.set(c.basePositions);
+            posAttr.needsUpdate = true;
+            c.geo.computeVertexNormals();
+          }
+          curtainsSettled = true;
+        }
+
+        // 2) 庭院角翠竹同步轻拂
+        for (let i = 0; i < animatedBambooStalks.length; i++) {
+          const st = animatedBambooStalks[i];
+          const sway = Math.sin(elapsedTime * 1.42 + st.phase) * 0.028 * breezeBlend;
+          const swayZ = Math.cos(elapsedTime * 1.08 + st.phase * 0.7) * 0.020 * breezeBlend;
+          st.pivot.rotation.x = st.baseRx + sway;
+          st.pivot.rotation.z = st.baseRz + swayZ;
+        }
+
+        // 3) 午后斜阳金色浮尘缓慢漂移
+        const mArr = moteGeo.attributes.position.array;
+        for (let i = 0; i < moteCount; i++) {
+          const idx3 = i * 3;
+          const ph = moteSeeds[idx3];
+          const spd = moteSeeds[idx3 + 1];
+          mArr[idx3] += (0.045 * breezeBlend + Math.sin(elapsedTime * 0.55 + ph) * 0.014) * dt * spd;
+          mArr[idx3 + 1] += Math.sin(elapsedTime * 0.78 + ph * 1.3) * 0.018 * dt;
+          mArr[idx3 + 2] += (0.022 * breezeBlend + Math.cos(elapsedTime * 0.48 + ph) * 0.012) * dt * spd;
+
+          if (mArr[idx3] > 5.4) mArr[idx3] = -5.4;
+          if (mArr[idx3] < -5.4) mArr[idx3] = 5.4;
+          if (mArr[idx3 + 2] > 5.0) mArr[idx3 + 2] = -5.0;
+          if (mArr[idx3 + 2] < -5.0) mArr[idx3 + 2] = 5.0;
+          if (mArr[idx3 + 1] > 4.1) mArr[idx3 + 1] = 0.45;
+          if (mArr[idx3 + 1] < 0.30) mArr[idx3 + 1] = 3.8;
+        }
+        moteGeo.attributes.position.needsUpdate = true;
+
+        // 4) 视角预设平滑缓动
+        if (camAnim) {
+          camAnim.elapsed += dt;
+          const rawT = Math.min(camAnim.elapsed / camAnim.duration, 1.0);
+          const ease = 1.0 - Math.pow(1.0 - rawT, 3);
+          camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+          controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+          if (rawT >= 1.0) camAnim = null;
+        }
+
+        controls.update();
+        renderer.render(scene, camera);
+
+        if (!firstFrameDone) {
+          firstFrameDone = true;
+          requestAnimationFrame(() => {
+            loadingVeil.classList.add('hidden');
+          });
+        }
+      }
+
+      // 响应式窗口缩放
+
+      runtime.start(animate);
+    }
+
+    try {
+      initExhibition();
+    } catch (err) {
+      showFatalError(err);
+    }
+  </script>
+  <script type="module">
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      import('../runtime/pwa.js');
+    }
+  </script>
+</body>
+</html>

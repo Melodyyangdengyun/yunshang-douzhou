@@ -1,0 +1,4 @@
+请用 Three.js 编写单文件 HTML（CDN 引入 ES Modules 和 OrbitControls），打造【信宜南玉玉雕——碧玉镂空七层宝塔/双耳熏炉】3D 博物馆展品：
+- 主体：纯代码构建精美的中式七层飞檐玉塔（或三足双耳兽首玉熏炉），核心材质使用 MeshPhysicalMaterial，呈现信宜南玉标志性的温润碧绿/黄绿色半透明玉质（开启 transmission 透光、thickness 厚度、ior 1.55、低 roughness），并用 Canvas 生成天然玉石棉絮与云纹。
+- 展台与光影：置于深紫檀木底座与黑石金边展台上；在玉雕内部及正后方布置柔和的暖白/翠绿透射背光，突出玉石晶莹剔透的冰种质感，开启 ACESFilmicToneMapping。
+- 交互：OrbitControls 360° 赏玩；右上角控制面板支持“玉质通透度滑块（糯种到冰种）”、视角预设、背光开关、自动旋转。

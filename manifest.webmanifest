@@ -1,0 +1,20 @@
+{
+  "name": "云上窦州 · 信宜特色 3D 数字展馆",
+  "short_name": "云上窦州",
+  "description": "以 3D 场景呈现信宜的非遗工艺、古建山水与地道风物。",
+  "lang": "zh-CN",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090b0e",
+  "theme_color": "#090b0e",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
